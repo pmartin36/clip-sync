@@ -196,7 +196,7 @@ As in `Home.dc.html`:
 As in `Settings.dc.html`, dark palette, with a Back button in the app bar:
 
 - Editing machine: Username, Projects folder (helper "Each subfolder is a project.").
-- Addresses: ordered list with label and host fields, move up/down, remove, "Add address". Helper "Tried top to bottom. The first one that answers with the trusted host key is used." SSH port. Test connection button.
+- Addresses: two fields, "IP / hostname" (required) and "Backup IP / hostname" (optional, helper "Tried when the first doesn't answer, e.g. a Tailscale name."). They are stored as the ordered address list with labels "Primary" and "Backup", which is how the route appears in status text ("Connected · Backup"). Nothing is specific to any VPN. SSH port. Test connection button.
 - Test connection result card: per address reachable or not with latency in ms, key match status, "Projects folder writable" with project count.
 - Keys: this phone's public key (Copy, Share), trusted host key fingerprint, "Forget host key".
 - Uploads: "Allow uploads over mobile data" checkbox (changing it reschedules a waiting upload with the new network rule). Battery row: "Unrestricted battery" with state "On" or a "Turn on" button that opens the system dialog; helper "Lets uploads run when Android thinks the app is rarely used."
