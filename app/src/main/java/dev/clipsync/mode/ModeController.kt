@@ -30,14 +30,13 @@ class ModeController(
         ModeResult.STARTED
     }
 
-    suspend fun stop() {
-        modeLock.withLock {
-            val now = clock.now()
-            enforceLocked(now)
-            val s = sessionDao.active() ?: return@withLock
-            sessionDao.close(s.id, now)
-            reconciler.reconcile()
-        }
+    suspend fun stop(): Boolean = modeLock.withLock {
+        val now = clock.now()
+        val enforced = enforceLocked(now)
+        val s = sessionDao.active() ?: return@withLock enforced
+        sessionDao.close(s.id, now)
+        reconciler.reconcile()
+        true
     }
 
     suspend fun changeProject(name: ProjectName) {

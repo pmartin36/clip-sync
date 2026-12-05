@@ -4,12 +4,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import dev.clipsync.ClipSyncApp
+import dev.clipsync.commands.ReceiverAsync
 import dev.clipsync.platform.GalleryFilter
 import dev.clipsync.platform.MediaStoreSource
 import dev.clipsync.tagging.MediaItem
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class DebugMediaDumpReceiver : BroadcastReceiver() {
     companion object {
@@ -21,16 +22,17 @@ class DebugMediaDumpReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        val result = goAsync()
-        ClipSyncApp.appScope.launch(Dispatchers.IO) {
-            try {
-                MediaStoreSource(context.applicationContext.contentResolver)
-                    .gallery(GalleryFilter.VIDEOS, COUNT)
-                    .forEach { Log.i(TAG, line(it)) }
-            } catch (e: Exception) {
-                Log.w(TAG, "dump failed: $e")
-            } finally {
-                result.finish()
+        ReceiverAsync.launch(this) {
+            withContext(Dispatchers.IO) {
+                try {
+                    MediaStoreSource(context.applicationContext.contentResolver)
+                        .gallery(GalleryFilter.VIDEOS, COUNT)
+                        .forEach { Log.i(TAG, line(it)) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "dump failed: $e")
+                }
             }
         }
     }
