@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clip Sync settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8AB0FF}a:hover{color:#B5CCFF}
+</style>
+</helmet>
+<div style="width: 390px; height: 1780px; box-sizing: border-box; background: #121417; font-family: Inter, system-ui, sans-serif; color: #ECEEF0; display: flex; flex-direction: column">
+
+  <!-- App bar -->
+  <div style="height: 64px; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: #121417">
+    <button aria-label="Back" style="width: 48px; height: 48px; border: none; background: transparent; border-radius: 24px; display: flex; align-items: center; justify-content: center; color: #ECEEF0">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+    </button>
+    <h1 style="margin: 0; font-size: 22px; font-weight: 600">Settings</h1>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 24px; padding: 8px 16px 32px">
+
+    <!-- Editing machine -->
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: {{accent}}">Editing machine</h2>
+      <div style="background: #1C1F23; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="user" style="font-size: 13px; font-weight: 500; color: #C3C9D0">Username</label>
+          <input id="user" value="editor" style="height: 48px; box-sizing: border-box; border: 1px solid #3A3F46; border-radius: 10px; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #ECEEF0; background: #15181B">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="base" style="font-size: 13px; font-weight: 500; color: #C3C9D0">Projects folder</label>
+          <input id="base" value="~/Videos/YouTube" style="height: 48px; box-sizing: border-box; border: 1px solid #3A3F46; border-radius: 10px; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #ECEEF0; background: #15181B">
+          <span style="font-size: 12px; color: #A3AAB2">Each subfolder is a project.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Routes -->
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: {{accent}}">Addresses</h2>
+      <p style="margin: 0 4px; font-size: 13px; color: #A3AAB2">Tried top to bottom. The first one that answers with the trusted host key is used.</p>
+      <div style="background: #1C1F23; border-radius: 16px; padding: 8px 16px; display: flex; flex-direction: column">
+
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #2C3036">
+          <span style="width: 28px; height: 28px; border-radius: 14px; background: #243149; color: {{accent}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">1</span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+            <label for="lan" style="font-size: 13px; font-weight: 500; color: #C3C9D0">Home network</label>
+            <input id="lan" value="192.168.1.50" style="height: 44px; box-sizing: border-box; border: 1px solid #3A3F46; border-radius: 10px; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #ECEEF0; background: #15181B">
+          </div>
+          <button aria-label="Move Home network down" style="width: 44px; height: 44px; border: none; background: transparent; border-radius: 22px; color: #C3C9D0; display: flex; align-items: center; justify-content: center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 9h8"/><path d="M8 15h8"/></svg>
+          </button>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #2C3036">
+          <span style="width: 28px; height: 28px; border-radius: 14px; background: #243149; color: {{accent}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">2</span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0">
+            <label for="ts" style="font-size: 13px; font-weight: 500; color: #C3C9D0">Tailscale</label>
+            <input id="ts" value="editbox" style="height: 44px; box-sizing: border-box; border: 1px solid #3A3F46; border-radius: 10px; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #ECEEF0; background: #15181B">
+          </div>
+          <button aria-label="Move Tailscale" style="width: 44px; height: 44px; border: none; background: transparent; border-radius: 22px; color: #C3C9D0; display: flex; align-items: center; justify-content: center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 9h8"/><path d="M8 15h8"/></svg>
+          </button>
+        </div>
+
+        <button style="height: 48px; border: none; background: transparent; color: {{accent}}; font: 600 14px Inter, sans-serif; display: flex; align-items: center; gap: 8px; padding: 0 4px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          Add address
+        </button>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px">
+        <div style="display: flex; gap: 12px; align-items: flex-end">
+          <div style="width: 96px; display: flex; flex-direction: column; gap: 6px">
+            <label for="port" style="font-size: 13px; font-weight: 500; color: #C3C9D0; margin-left: 4px">SSH port</label>
+            <input id="port" value="22" style="height: 48px; box-sizing: border-box; border: 1px solid #3A3F46; border-radius: 10px; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #ECEEF0; background: #15181B">
+          </div>
+          <button style="flex: 1; height: 48px; border: none; border-radius: 24px; background: {{accent}}; color: #0E1420; font: 600 15px Inter, sans-serif">Test connection</button>
+        </div>
+      </div>
+
+      <!-- Test results -->
+      <div style="background: #1C1F23; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 12px; color: #A3AAB2">Last test · just now</span>
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 14px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5FD38D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Reachable"><path d="M5 12l5 5 9-10"/></svg>
+          <span style="flex: 1">Home network</span>
+          <span style="color: #A3AAB2">14 ms</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 14px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5FD38D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Reachable"><path d="M5 12l5 5 9-10"/></svg>
+          <span style="flex: 1">Tailscale</span>
+          <span style="color: #A3AAB2">41 ms</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px; font-size: 14px">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5FD38D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="OK"><path d="M5 12l5 5 9-10"/></svg>
+          <span style="flex: 1">Projects folder writable</span>
+          <span style="color: #A3AAB2">7 projects</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Keys -->
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: {{accent}}">Keys</h2>
+      <div style="background: #1C1F23; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 15px; font-weight: 500">This phone's key</span>
+          <span style="font-size: 13px; color: #A3AAB2">Add it to ~/.ssh/authorized_keys on the editing machine once.</span>
+          <code style="font: 400 12px 'JetBrains Mono', monospace; color: #D5DAE0; background: #15181B; border-radius: 8px; padding: 8px 10px; word-break: break-all">ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI… clip-sync</code>
+          <div style="display: flex; gap: 8px; margin-top: 4px">
+            <button style="flex: 1; height: 44px; border: 1px solid #3A3F46; border-radius: 22px; background: #1C1F23; color: #ECEEF0; font: 500 14px Inter, sans-serif">Copy</button>
+            <button style="flex: 1; height: 44px; border: 1px solid #3A3F46; border-radius: 22px; background: #1C1F23; color: #ECEEF0; font: 500 14px Inter, sans-serif">Share</button>
+          </div>
+        </div>
+        <div style="height: 1px; background: #2C3036"></div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 15px; font-weight: 500">Trusted host key</span>
+          <span style="font-size: 13px; color: #A3AAB2">Trusted on first connection. Same key on every address.</span>
+          <code style="font: 400 12px 'JetBrains Mono', monospace; color: #D5DAE0; background: #15181B; border-radius: 8px; padding: 8px 10px; word-break: break-all">SHA256:3q2+7w8kXy…Rf0</code>
+          <div style="display: flex; margin-top: 4px">
+            <button style="height: 44px; border: none; background: transparent; color: #FF8A80; font: 600 14px Inter, sans-serif; padding: 0 4px">Forget host key</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Uploads -->
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: {{accent}}">Uploads</h2>
+      <div style="background: #1C1F23; border-radius: 16px; padding: 4px 16px; display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; gap: 14px; padding: 12px 0">
+          <input id="mobile" type="checkbox" style="width: 22px; height: 22px; margin: 0; accent-color: {{accent}}">
+          <label for="mobile" style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 15px; font-weight: 500">Allow uploads over mobile data</span>
+            <span style="font-size: 13px; color: #A3AAB2">Off: clips wait for Wi-Fi. The widget offers a one-time "Upload now".</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- YouTube mode -->
+    <section style="display: flex; flex-direction: column; gap: 10px">
+      <h2 style="margin: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: {{accent}}">YouTube mode</h2>
+      <div style="background: #1C1F23; border-radius: 16px; padding: 4px 16px; display: flex; flex-direction: column">
+        <div style="display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid #2C3036">
+          <input id="photos" type="checkbox" style="width: 22px; height: 22px; margin: 0; accent-color: {{accent}}">
+          <label for="photos" style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 15px; font-weight: 500">Tag photos too</span>
+            <span style="font-size: 13px; color: #A3AAB2">Off: only videos are tagged while the mode is on.</span>
+          </label>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px; padding: 14px 0">
+          <label for="autostop" style="font-size: 15px; font-weight: 500">Turn off automatically</label>
+          <span style="font-size: 13px; color: #A3AAB2">After this long with no new recordings.</span>
+          <select id="autostop" style="height: 48px; box-sizing: border-box; border: 1px solid #3A3F46; border-radius: 10px; padding: 0 10px; font: 400 16px Inter, sans-serif; color: #ECEEF0; background: #15181B; margin-top: 4px">
+            <option>30 minutes</option>
+            <option>1 hour</option>
+            <option selected>2 hours</option>
+            <option>4 hours</option>
+            <option>Never</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8AB0FF","options":["#8AB0FF","#6FD3C1","#C3A6FF","#FFB38A"]},"$preview":{"width":390,"height":1780}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#8AB0FF' };
+  }
+}
+</script>
+</body>
+</html>

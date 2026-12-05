@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clip Sync status icon and notification</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8AB0FF}a:hover{color:#B5CCFF}
+</style>
+</helmet>
+<div style="width: 1280px; height: 760px; box-sizing: border-box; padding: 56px 64px; background: #121417; font-family: Inter, system-ui, sans-serif; color: #ECEEF0; display: flex; flex-direction: column; gap: 32px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em">Status bar icon and ongoing notification</h1>
+    <p style="margin: 0; font-size: 15px; color: #A3AAB2; max-width: 900px">Shown only while YouTube mode is on, and while uploads are still finishing after it stops. Android draws the notification itself; we choose the icon, text, progress bar and up to three action buttons.</p>
+  </div>
+
+  <div style="display: flex; gap: 64px; align-items: flex-start">
+
+    <!-- Left: icon and status bar -->
+    <div style="width: 420px; display: flex; flex-direction: column; gap: 28px">
+      <div style="display: flex; align-items: center; gap: 20px">
+        <div style="width: 96px; height: 96px; border-radius: 24px; background: #1C1F23; display: flex; align-items: center; justify-content: center; color: #ECEEF0">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" role="img" aria-label="Clip Sync status icon"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><circle cx="12" cy="12" r="3.6" fill="currentColor" stroke="none"/></svg>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 15px; font-weight: 600">Status icon</span>
+          <span style="font-size: 13px; color: #A3AAB2">Monochrome, as Android requires. A clip frame with a record dot.</span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #A3AAB2">Status bar, mode off</span>
+        <div style="height: 36px; border-radius: 10px; background: #000000; padding: 0 16px; display: flex; align-items: center; gap: 10px; color: #F1F3F5; font-size: 14px; font-weight: 500" aria-hidden="true">
+          <span>9:41</span>
+          <span style="flex: 1"></span>
+          <span style="width: 16px; height: 12px; border-radius: 2px; background: #F1F3F5"></span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #A3AAB2">Status bar, mode on</span>
+        <div style="height: 36px; border-radius: 10px; background: #000000; padding: 0 16px; display: flex; align-items: center; gap: 10px; color: #F1F3F5; font-size: 14px; font-weight: 500">
+          <span aria-hidden="true">9:41</span>
+          <span style="width: 26px; height: 26px; border-radius: 13px; outline: 2px dashed {{accent}}; outline-offset: 2px; display: flex; align-items: center; justify-content: center">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" role="img" aria-label="Clip Sync on"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><circle cx="12" cy="12" r="3.6" fill="currentColor" stroke="none"/></svg>
+          </span>
+          <span style="flex: 1"></span>
+          <span style="width: 16px; height: 12px; border-radius: 2px; background: #F1F3F5" aria-hidden="true"></span>
+        </div>
+        <span style="font-size: 13px; color: #A3AAB2">Dashed ring marks our icon for this mockup only.</span>
+      </div>
+    </div>
+
+    <!-- Right: notification shade -->
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #A3AAB2">Notification shade</span>
+
+      <div style="width: 440px; box-sizing: border-box; background: #20242A; border-radius: 28px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+
+        <!-- Expanded: recording + uploading -->
+        <div style="background: #2A2F36; border-radius: 22px 22px 6px 6px; padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #B4BBC3">
+            <span style="width: 22px; height: 22px; border-radius: 11px; background: {{rec}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><circle cx="12" cy="12" r="3.6" fill="currentColor" stroke="none"/></svg>
+            </span>
+            <span>Clip Sync · 12 min</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 15px; font-weight: 600">YouTube mode on · unboxing-ep3</span>
+            <span style="font-size: 14px; color: #C3C9D0">4 tagged · uploading VID_1436 · 61% · LAN</span>
+          </div>
+          <div style="height: 4px; border-radius: 2px; background: #3A3F46; overflow: hidden">
+            <div style="width: 61%; height: 4px; background: {{accent}}"></div>
+          </div>
+          <div style="display: flex; gap: 4px; margin-top: 2px">
+            <button style="height: 40px; padding: 0 14px; border: none; border-radius: 20px; background: #3A4150; color: #ECEEF0; font: 600 14px Inter, sans-serif">Stop</button>
+            <button style="height: 40px; padding: 0 14px; border: none; border-radius: 20px; background: transparent; color: {{accent}}; font: 600 14px Inter, sans-serif">Untag last</button>
+            <button style="height: 40px; padding: 0 14px; border: none; border-radius: 20px; background: transparent; color: {{accent}}; font: 600 14px Inter, sans-serif">Change project</button>
+          </div>
+        </div>
+
+        <!-- Collapsed: same notification in another state -->
+        <div style="background: #2A2F36; border-radius: 6px; padding: 14px 16px; display: flex; align-items: center; gap: 12px">
+          <span style="width: 22px; height: 22px; flex: none; border-radius: 11px; background: {{rec}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><circle cx="12" cy="12" r="3.6" fill="currentColor" stroke="none"/></svg>
+          </span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 14px; font-weight: 600">YouTube mode on · park-vlog</span>
+            <span style="font-size: 13px; color: #F5B971">3 tagged · waiting for connection</span>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B4BBC3" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+
+        <!-- Collapsed: stopped, finishing -->
+        <div style="background: #2A2F36; border-radius: 6px 6px 22px 22px; padding: 14px 16px; display: flex; align-items: center; gap: 12px">
+          <span style="width: 22px; height: 22px; flex: none; border-radius: 11px; background: #4A5160; color: #ECEEF0; display: flex; align-items: center; justify-content: center">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6"/><path d="M6 11l6-6 6 6"/></svg>
+          </span>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 14px; font-weight: 600">Finishing uploads · park-vlog</span>
+            <span style="font-size: 13px; color: #C3C9D0">2 left · 24% · Tailscale</span>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B4BBC3" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+      </div>
+
+      <span style="font-size: 13px; color: #A3AAB2; max-width: 440px">Top: expanded while recording. Below: the same notification collapsed in two other states (one notification at a time, not three). Tapping the body opens the app.</span>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8AB0FF","options":["#8AB0FF","#6FD3C1","#C3A6FF","#FFB38A"]},"rec":{"editor":"color","default":"#E5484D"},"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#8AB0FF',
+      rec: this.props.rec ?? '#E5484D'
+    };
+  }
+}
+</script>
+</body>
+</html>

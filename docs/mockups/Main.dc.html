@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clip Sync widget states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9EC1FF}a:hover{color:#C6DAFF}
+</style>
+</helmet>
+<div style="width: 1280px; height: 700px; box-sizing: border-box; padding: 56px 64px; background: {{wallpaper}}; font-family: Inter, system-ui, sans-serif; color: #F1F3F5; display: flex; flex-direction: column; gap: 32px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em">Home screen widget</h1>
+    <p style="margin: 0; font-size: 15px; color: #C9D2DC">4×1 widget on a stand-in wallpaper. Big button starts or stops YouTube mode. Tapping the project name opens the project picker. The small button on the right changes with the state.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 72px; row-gap: 36px">
+
+    <!-- 1. Off, idle -->
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="width: 372px; height: 96px; box-sizing: border-box; background: #1C1F23; border-radius: {{radius}}px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 14px">
+        <button aria-label="Start YouTube mode" style="width: 60px; height: 60px; flex: none; border: none; border-radius: 30px; background: #F1F3F5; color: #1C1F23; display: flex; align-items: center; justify-content: center">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+        </button>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+          <button style="align-self: flex-start; max-width: 100%; height: 30px; padding: 0; border: none; background: transparent; color: #F1F3F5; font: 600 16px Inter, sans-serif; display: flex; align-items: center; gap: 4px">unboxing-ep3
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <span style="font-size: 13px; color: #A9B1BA">All clips uploaded</span>
+        </div>
+      </div>
+      <span style="font-size: 13px; color: #DCE3EA">Off, nothing pending. No right-hand button.</span>
+    </div>
+
+    <!-- 2. Recording, uploading via LAN -->
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="width: 372px; height: 96px; box-sizing: border-box; background: #1C1F23; border-radius: {{radius}}px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 14px">
+        <button aria-label="Stop YouTube mode" style="width: 60px; height: 60px; flex: none; border: none; border-radius: 30px; background: {{rec}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>
+        </button>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+          <button style="align-self: flex-start; max-width: 100%; height: 30px; padding: 0; border: none; background: transparent; color: #F1F3F5; font: 600 16px Inter, sans-serif; display: flex; align-items: center; gap: 4px">unboxing-ep3
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <span style="font-size: 13px; color: #A9B1BA">4 tagged · uploading 61% · LAN</span>
+          <div style="height: 4px; border-radius: 2px; background: #33383F; overflow: hidden">
+            <div style="width: 61%; height: 4px; background: {{progress}}"></div>
+          </div>
+        </div>
+        <button aria-label="Untag last clip" style="width: 44px; height: 44px; flex: none; border: 1px solid #454B53; border-radius: 22px; background: transparent; color: #F1F3F5; display: flex; align-items: center; justify-content: center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+        </button>
+      </div>
+      <span style="font-size: 13px; color: #DCE3EA">Recording at home. Right button: untag last clip.</span>
+    </div>
+
+    <!-- 3. Recording, no route -->
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="width: 372px; height: 96px; box-sizing: border-box; background: #1C1F23; border-radius: {{radius}}px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 14px">
+        <button aria-label="Stop YouTube mode" style="width: 60px; height: 60px; flex: none; border: none; border-radius: 30px; background: {{rec}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>
+        </button>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+          <button style="align-self: flex-start; max-width: 100%; height: 30px; padding: 0; border: none; background: transparent; color: #F1F3F5; font: 600 16px Inter, sans-serif; display: flex; align-items: center; gap: 4px">park-vlog
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <span style="font-size: 13px; color: #F5B971">3 tagged · waiting for connection</span>
+        </div>
+        <button aria-label="Untag last clip" style="width: 44px; height: 44px; flex: none; border: 1px solid #454B53; border-radius: 22px; background: transparent; color: #F1F3F5; display: flex; align-items: center; justify-content: center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+        </button>
+      </div>
+      <span style="font-size: 13px; color: #DCE3EA">Recording away, home and Tailscale both unreachable.</span>
+    </div>
+
+    <!-- 4. Off, finishing via Tailscale -->
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="width: 372px; height: 96px; box-sizing: border-box; background: #1C1F23; border-radius: {{radius}}px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 14px">
+        <button aria-label="Start YouTube mode" style="width: 60px; height: 60px; flex: none; border: none; border-radius: 30px; background: #F1F3F5; color: #1C1F23; display: flex; align-items: center; justify-content: center">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+        </button>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+          <button style="align-self: flex-start; max-width: 100%; height: 30px; padding: 0; border: none; background: transparent; color: #F1F3F5; font: 600 16px Inter, sans-serif; display: flex; align-items: center; gap: 4px">park-vlog
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <span style="font-size: 13px; color: #A9B1BA">2 left · 24% · Tailscale</span>
+          <div style="height: 4px; border-radius: 2px; background: #33383F; overflow: hidden">
+            <div style="width: 24%; height: 4px; background: {{progress}}"></div>
+          </div>
+        </div>
+      </div>
+      <span style="font-size: 13px; color: #DCE3EA">Stopped, uploads still finishing remotely.</span>
+    </div>
+
+    <!-- 5. Paused on mobile data -->
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="width: 372px; height: 96px; box-sizing: border-box; background: #1C1F23; border-radius: {{radius}}px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 14px">
+        <button aria-label="Start YouTube mode" style="width: 60px; height: 60px; flex: none; border: none; border-radius: 30px; background: #F1F3F5; color: #1C1F23; display: flex; align-items: center; justify-content: center">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+        </button>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+          <button style="align-self: flex-start; max-width: 100%; height: 30px; padding: 0; border: none; background: transparent; color: #F1F3F5; font: 600 16px Inter, sans-serif; display: flex; align-items: center; gap: 4px">park-vlog
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <span style="font-size: 13px; color: #F5B971">3 clips paused · on mobile data</span>
+        </div>
+        <button aria-label="Upload now over mobile data" style="width: 44px; height: 44px; flex: none; border: 1px solid #454B53; border-radius: 22px; background: transparent; color: #F1F3F5; display: flex; align-items: center; justify-content: center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V6"/><path d="M6 11l6-6 6 6"/></svg>
+        </button>
+      </div>
+      <span style="font-size: 13px; color: #DCE3EA">Right button: upload now, once, over mobile data.</span>
+    </div>
+
+    <!-- 6. Host key mismatch -->
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="width: 372px; height: 96px; box-sizing: border-box; background: #1C1F23; border-radius: {{radius}}px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 14px">
+        <button aria-label="Start YouTube mode" style="width: 60px; height: 60px; flex: none; border: none; border-radius: 30px; background: #F1F3F5; color: #1C1F23; display: flex; align-items: center; justify-content: center">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+        </button>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+          <button style="align-self: flex-start; max-width: 100%; height: 30px; padding: 0; border: none; background: transparent; color: #F1F3F5; font: 600 16px Inter, sans-serif; display: flex; align-items: center; gap: 4px">park-vlog
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <span style="font-size: 13px; color: #FF9B9B">Uploads stopped · host key changed</span>
+        </div>
+        <button aria-label="Review host key" style="width: 44px; height: 44px; flex: none; border: none; border-radius: 22px; background: #4A2A2C; color: #FF9B9B; display: flex; align-items: center; justify-content: center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 16H3z"/><path d="M12 10v4"/><path d="M12 17h.01"/></svg>
+        </button>
+      </div>
+      <span style="font-size: 13px; color: #DCE3EA">Right button opens the app to review the key.</span>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"wallpaper":{"editor":"color","default":"#2E3A47","options":["#2E3A47","#4A3F35","#2F4237","#E9E4DA"]},"rec":{"editor":"color","default":"#E5484D"},"progress":{"editor":"color","default":"#7FB2FF"},"radius":{"editor":"range","default":28,"min":8,"max":48,"step":2,"unit":"px"},"$preview":{"width":1280,"height":700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      wallpaper: this.props.wallpaper ?? '#2E3A47',
+      rec: this.props.rec ?? '#E5484D',
+      progress: this.props.progress ?? '#7FB2FF',
+      radius: this.props.radius ?? 28
+    };
+  }
+}
+</script>
+</body>
+</html>

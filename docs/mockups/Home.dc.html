@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clip Sync main screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8AB0FF}a:hover{color:#B5CCFF}
+</style>
+</helmet>
+<div style="width: 390px; height: 1240px; position: relative; box-sizing: border-box; background: #121417; font-family: Inter, system-ui, sans-serif; color: #ECEEF0; display: flex; flex-direction: column">
+
+  <!-- App bar -->
+  <div style="height: 64px; display: flex; align-items: center; padding: 0 8px 0 20px">
+    <h1 style="flex: 1; margin: 0; font-size: 22px; font-weight: 600">Clip Sync</h1>
+    <button aria-label="Settings" style="width: 48px; height: 48px; border: none; border-radius: 24px; background: transparent; color: #ECEEF0; display: flex; align-items: center; justify-content: center">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+
+  <!-- Mode card: same controls as the widget -->
+  <div style="margin: 0 16px; background: #1C1F23; border-radius: 28px; padding: 16px; display: flex; align-items: center; gap: 14px">
+    <button aria-label="Stop YouTube mode" style="width: 64px; height: 64px; flex: none; border: none; border-radius: 32px; background: {{rec}}; color: #FFFFFF; display: flex; align-items: center; justify-content: center">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>
+    </button>
+    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+      <button style="align-self: flex-start; height: 30px; padding: 0; border: none; background: transparent; color: #ECEEF0; font: 600 17px Inter, sans-serif; display: flex; align-items: center; gap: 4px">unboxing-ep3
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <span style="font-size: 13px; color: #B4BBC3">Recording since 14:02 · 4 tagged</span>
+      <span style="align-self: flex-start; height: 22px; padding: 0 8px; border-radius: 11px; background: #23324A; color: {{accent}}; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 5px">
+        <span style="width: 6px; height: 6px; border-radius: 3px; background: {{accent}}"></span>Connected · LAN</span>
+    </div>
+  </div>
+
+  <!-- Project folder: queue and remote contents in one list -->
+  <div style="padding: 24px 20px 8px; display: flex; flex-direction: column; gap: 2px">
+    <h2 style="margin: 0; font-size: 17px; font-weight: 600">In this project</h2>
+    <span style="font-size: 13px; color: #A3AAB2">~/Videos/YouTube/unboxing-ep3 · 14 files · 9.6 GB</span>
+  </div>
+
+  <div style="display: flex; flex-direction: column; padding: 0 8px">
+    <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+      <div style="padding: 14px 12px 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: #A3AAB2">{{g.label}}</div>
+      <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+        <div style="min-height: 76px; box-sizing: border-box; padding: 8px 4px 8px 12px; border-radius: 16px; background: {{r.bg}}; display: flex; align-items: center; gap: 12px">
+          <sc-if value="{{r.isVideo}}" hint-placeholder-val="{{ true }}">
+            <div style="width: 80px; height: 56px; flex: none; border-radius: 10px; background: {{r.thumb}}; position: relative; overflow: hidden" role="img" aria-label="Clip thumbnail">
+              <span style="position: absolute; right: 4px; bottom: 4px; padding: 1px 5px; border-radius: 4px; background: rgba(0,0,0,0.6); color: #FFFFFF; font-size: 11px; font-weight: 600">{{r.duration}}</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{r.isFile}}" hint-placeholder-val="{{ false }}">
+            <div style="width: 80px; height: 56px; flex: none; border-radius: 10px; background: #1C1F23; border: 1px solid #2C3036; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #A3AAB2">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
+            </div>
+          </sc-if>
+          <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span>
+            <span style="font-size: 12px; color: #A3AAB2">{{r.meta}}</span>
+            <span style="font-size: 12px; font-weight: 600; color: {{r.stateColor}}">{{r.state}}</span>
+            <sc-if value="{{r.uploading}}" hint-placeholder-val="{{ false }}">
+              <div style="height: 4px; border-radius: 2px; background: #33383F; overflow: hidden; margin-top: 2px">
+                <div style="width: {{r.pct}}; height: 4px; background: {{accent}}"></div>
+              </div>
+            </sc-if>
+          </div>
+          <button aria-label="More actions for {{r.name}}" style="width: 44px; height: 44px; flex: none; border: none; border-radius: 22px; background: transparent; color: #A3AAB2; display: flex; align-items: center; justify-content: center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+          </button>
+        </div>
+      </sc-for>
+    </sc-for>
+  </div>
+
+  <!-- Add clips -->
+  <button style="position: absolute; right: 16px; bottom: 24px; height: 56px; padding: 0 20px 0 16px; border: none; border-radius: 18px; background: {{accent}}; color: #0E1420; font: 600 15px Inter, sans-serif; display: flex; align-items: center; gap: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.45)">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+    Add clips
+  </button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8AB0FF","options":["#8AB0FF","#6FD3C1","#C3A6FF","#FFB38A"]},"rec":{"editor":"color","default":"#E5484D"},"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#8AB0FF';
+    const ok = '#5FD38D';
+    const muted = '#A3AAB2';
+    const v = (name, meta, duration, thumb, state, stateColor, extra) => Object.assign({
+      name, meta, duration, thumb, state, stateColor,
+      isVideo: true, isFile: false, uploading: false, pct: '0%', bg: 'transparent'
+    }, extra || {});
+    const f = (name, meta, state) => ({
+      name, meta, state, stateColor: muted, isVideo: false, isFile: true,
+      uploading: false, pct: '0%', bg: 'transparent', duration: '', thumb: ''
+    });
+    return {
+      accent,
+      rec: this.props.rec ?? '#E5484D',
+      groups: [
+        { label: 'Today', rows: [
+          v('VID_20261204_144120.mp4', '640 MB · 14:41', '1:18', '#3B4A5E', 'Queued', muted),
+          v('VID_20261204_143655.mp4', '1.1 GB · 14:36', '2:14', '#5A4636', 'Uploading 61% · LAN', accent, { uploading: true, pct: '61%', bg: '#1A1E24' }),
+          v('VID_20261204_141530.mp4', '1.4 GB · 14:15', '2:51', '#2F4A3E', 'On editing machine', ok),
+          v('VID_20261204_140812.mp4', '820 MB · 14:08', '1:39', '#4A3B52', 'On editing machine', ok)
+        ]},
+        { label: 'Dec 3', rows: [
+          v('VID_20261203_171044.mp4', '2.0 GB · 17:10', '4:02', '#45403A', 'On editing machine', ok),
+          f('unboxing-ep3.mlt', '48 KB · Shotcut project', 'Only on editing machine'),
+          f('intro-music.wav', '8.2 MB', 'Only on editing machine')
+        ]}
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

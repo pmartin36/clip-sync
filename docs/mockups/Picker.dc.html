@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clip Sync project picker</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8AB0FF}a:hover{color:#B5CCFF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #2E3A47; font-family: Inter, system-ui, sans-serif; color: #ECEEF0">
+
+  <!-- Dimmed home screen with the widget that was tapped -->
+  <div style="position: absolute; left: 9px; top: 96px; width: 372px; height: 96px; box-sizing: border-box; background: #1C1F23; border-radius: 28px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 14px" aria-hidden="true">
+    <div style="width: 60px; height: 60px; border-radius: 30px; background: #F1F3F5"></div>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <span style="font-size: 16px; font-weight: 600">unboxing-ep3</span>
+      <span style="font-size: 13px; color: #A9B1BA">All clips uploaded</span>
+    </div>
+  </div>
+  <div style="position: absolute; inset: 0; background: rgba(0,0,0,0.55)"></div>
+
+  <!-- Bottom sheet -->
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 600px; box-sizing: border-box; background: #1C1F23; border-radius: 28px 28px 0 0; padding: 10px 16px 24px; display: flex; flex-direction: column; gap: 16px">
+    <div style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #5A6068"></div>
+
+    <div style="display: flex; align-items: center; gap: 8px">
+      <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+        <h1 style="margin: 0; font-size: 20px; font-weight: 600">Project</h1>
+        <span style="font-size: 13px; color: #A3AAB2">Folders in ~/Videos/YouTube</span>
+      </div>
+      <button aria-label="Settings" style="width: 48px; height: 48px; border: none; border-radius: 24px; background: transparent; color: #ECEEF0; display: flex; align-items: center; justify-content: center">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+
+    <!-- New project -->
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="newproj" style="font-size: 13px; font-weight: 500; color: #C3C9D0">New project</label>
+      <div style="display: flex; gap: 8px">
+        <input id="newproj" placeholder="e.g. desk-tour" style="flex: 1; min-width: 0; height: 48px; box-sizing: border-box; border: 1px solid #3A3F46; border-radius: 12px; padding: 0 12px; background: #15181B; color: #ECEEF0; font: 400 16px Inter, sans-serif">
+        <button style="height: 48px; padding: 0 18px; border: none; border-radius: 24px; background: {{accent}}; color: #0E1420; font: 600 15px Inter, sans-serif">Create</button>
+      </div>
+      <span style="font-size: 12px; color: #A3AAB2">Creates ~/Videos/YouTube/desk-tour and switches to it.</span>
+    </div>
+
+    <div style="height: 1px; background: #2C3036"></div>
+
+    <!-- Existing projects -->
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <button style="height: 60px; border: none; border-radius: 14px; background: {{accentSoft}}; color: #ECEEF0; padding: 0 12px; display: flex; align-items: center; gap: 12px; text-align: left">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Current project"><path d="M5 12l5 5 9-10"/></svg>
+        <span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+          <span style="font: 600 15px Inter, sans-serif">unboxing-ep3</span>
+          <span style="font: 400 13px Inter, sans-serif; color: #B4BBC3">12 clips · today</span>
+        </span>
+      </button>
+      <button style="height: 60px; border: none; border-radius: 14px; background: transparent; color: #ECEEF0; padding: 0 12px 0 44px; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left">
+        <span style="font: 500 15px Inter, sans-serif">park-vlog</span>
+        <span style="font: 400 13px Inter, sans-serif; color: #A3AAB2">31 clips · Nov 28</span>
+      </button>
+      <button style="height: 60px; border: none; border-radius: 14px; background: transparent; color: #ECEEF0; padding: 0 12px 0 44px; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left">
+        <span style="font: 500 15px Inter, sans-serif">unboxing-ep2</span>
+        <span style="font: 400 13px Inter, sans-serif; color: #A3AAB2">18 clips · Nov 14</span>
+      </button>
+      <button style="height: 60px; border: none; border-radius: 14px; background: transparent; color: #ECEEF0; padding: 0 12px 0 44px; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left">
+        <span style="font: 500 15px Inter, sans-serif">channel-trailer</span>
+        <span style="font: 400 13px Inter, sans-serif; color: #A3AAB2">6 clips · Oct 30</span>
+      </button>
+      <button style="height: 60px; border: none; border-radius: 14px; background: transparent; color: #ECEEF0; padding: 0 12px 0 44px; display: flex; flex-direction: column; justify-content: center; gap: 2px; text-align: left">
+        <span style="font: 500 15px Inter, sans-serif">unboxing-ep1</span>
+        <span style="font: 400 13px Inter, sans-serif; color: #A3AAB2">22 clips · Oct 12</span>
+      </button>
+    </div>
+
+    <span style="margin-top: auto; font-size: 12px; color: #A3AAB2">Most recent first. Offline, this shows the list from the last connection, and a new folder is created with the first upload.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#8AB0FF","options":["#8AB0FF","#6FD3C1","#C3A6FF","#FFB38A"]},"accentSoft":{"editor":"color","default":"#243149"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      accent: this.props.accent ?? '#8AB0FF',
+      accentSoft: this.props.accentSoft ?? '#243149'
+    };
+  }
+}
+</script>
+</body>
+</html>
