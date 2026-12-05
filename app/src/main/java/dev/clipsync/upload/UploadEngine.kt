@@ -3,6 +3,7 @@ package dev.clipsync.upload
 import dev.clipsync.core.Clock
 import dev.clipsync.data.ProjectName
 import dev.clipsync.data.SettingsRepository
+import dev.clipsync.data.db.ItemLock
 import dev.clipsync.data.db.ProjectCacheDao
 import dev.clipsync.data.db.TaggedItemDao
 import dev.clipsync.data.db.ItemState
@@ -190,17 +191,19 @@ class UploadEngine(
         }
         if (interim == Outcome.INTERRUPTED) return Outcome.INTERRUPTED
 
-        val written = withContext(Dispatchers.IO) { session.sftp.statExistence(partPath)?.size }
-        if (written != total) throw IOException("size mismatch")
-        if (items.byId(id) == null) {
-            fs.deletePart(item.project, item.displayName)
-            return Outcome.GONE
+        ItemLock.withLock {
+            if (items.byId(id) == null) {
+                fs.deletePart(item.project, item.displayName)
+                return Outcome.GONE
+            }
+            val written = withContext(Dispatchers.IO) { session.sftp.statExistence(partPath)?.size }
+            if (written != total) throw IOException("size mismatch")
+            fs.deleteFile(item.project, item.displayName)
+            withContext(Dispatchers.IO) {
+                session.sftp.rename(partPath, RemotePaths.file(home, folder, item.project, item.displayName))
+            }
+            items.markDone(id, clock.now(), session.route)
         }
-        fs.deleteFile(item.project, item.displayName)
-        withContext(Dispatchers.IO) {
-            session.sftp.rename(partPath, RemotePaths.file(home, folder, item.project, item.displayName))
-        }
-        items.markDone(id, clock.now(), session.route)
         logger.done(id, total, clock.now() - started)
         return Outcome.DONE
     }

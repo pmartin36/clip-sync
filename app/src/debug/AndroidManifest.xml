@@ -8,5 +8,12 @@
                 <action android:name="dev.clipsync.debug.SET_STATE" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".debug.DebugMediaDumpReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="dev.clipsync.debug.DUMP_MEDIA" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

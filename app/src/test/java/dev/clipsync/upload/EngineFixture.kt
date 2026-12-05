@@ -31,15 +31,20 @@ class CountingTaggedItemDao(private val real: TaggedItemDao) : TaggedItemDao by 
     val progress = CopyOnWriteArrayList<Long>()
     val events = CopyOnWriteArrayList<String>()
     @Volatile var onById: suspend (Int) -> Unit = {}
+    @Volatile var afterById: suspend (Int, TaggedItem?) -> Unit = { _, _ -> }
+    @Volatile var onProgress: suspend (Long) -> Unit = {}
 
     override suspend fun byId(id: Long): TaggedItem? {
         val n = byIdCalls.incrementAndGet()
         events.add("byId")
         onById(n)
-        return real.byId(id)
+        val row = real.byId(id)
+        afterById(n, row)
+        return row
     }
 
     override suspend fun updateProgress(id: Long, bytesUploaded: Long) {
+        onProgress(bytesUploaded)
         progress.add(bytesUploaded)
         events.add("progress:$bytesUploaded")
         real.updateProgress(id, bytesUploaded)

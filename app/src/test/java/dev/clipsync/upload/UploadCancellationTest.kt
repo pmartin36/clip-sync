@@ -40,6 +40,22 @@ class UploadCancellationTest {
         assertFalse(Files.exists(f.remote("ep1", "a.mp4.part")))
     }
 
+    @Test fun rowAndPartRemovedAfterLastChunkIsGone() = runTest {
+        f.configure()
+        val size = 3 * 4096L
+        val id = f.enqueue("a.mp4", f.bytes(size.toInt()))
+        f.dao.onProgress = { b ->
+            if (b == size) {
+                stores.taggedItemDao.delete(id)
+                Files.deleteIfExists(f.remote("ep1", "a.mp4.part"))
+            }
+        }
+        assertEquals(RunResult.DONE_ALL, f.engine().run(f.network) { false })
+        assertFalse(Files.exists(f.remote("ep1", "a.mp4.part")))
+        assertFalse(Files.exists(f.remote("ep1", "a.mp4")))
+        assertTrue(f.logger.events.none { it is dev.clipsync.testing.RecordingUploadLogger.Event.Done })
+    }
+
     @Test fun stopMidFileInterruptsKeepingPartAndUploadingState() = runTest {
         f.configure()
         val total = 10 * 4096

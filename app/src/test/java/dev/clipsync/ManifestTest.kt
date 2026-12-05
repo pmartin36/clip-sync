@@ -122,10 +122,20 @@ class ManifestTest {
     }
 
     @Test
+    fun debugManifestDeclaresExportedDumpMediaReceiver() {
+        val debug = parse("src/debug/AndroidManifest.xml")
+        val r = debug.all("receiver").first { "dev.clipsync.debug.DUMP_MEDIA" in it.all("action").map { a -> a.attr("name") } }
+        assertEquals(".debug.DebugMediaDumpReceiver", r.attr("name"))
+        assertEquals("true", r.attr("exported"))
+    }
+
+    @Test
     fun mainManifestHasNoDebugReceiver() {
         val text = File("src/main/AndroidManifest.xml").readText()
         assertFalse(text.contains("SET_STATE"))
         assertFalse(text.contains("DebugStateReceiver"))
+        assertFalse(text.contains("DUMP_MEDIA"))
+        assertFalse(text.contains("DebugMediaDumpReceiver"))
     }
 
     @Test
