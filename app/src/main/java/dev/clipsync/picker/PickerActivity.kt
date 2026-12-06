@@ -12,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import dev.clipsync.ClipSyncApp
 import dev.clipsync.app.AppGraphs
 import dev.clipsync.commands.CommandsGraph
 import dev.clipsync.data.ProjectName
@@ -64,7 +63,7 @@ class PickerActivity : ComponentActivity() {
     internal fun create(name: ProjectName) = once { controller.create(name) }
 
     private fun once(block: suspend () -> Unit) {
-        if (busy.compareAndSet(false, true)) ClipSyncApp.appScope.launch { block() }
+        if (busy.compareAndSet(false, true)) lifecycleScope.launch { block() }
     }
 
     private companion object {

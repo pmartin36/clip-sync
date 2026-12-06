@@ -14,7 +14,9 @@ import dev.clipsync.testing.awaitLast
 import dev.clipsync.testing.collecting
 import java.io.Closeable
 import java.nio.file.Files
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -141,5 +143,25 @@ class PickerControllerTest {
         assertEquals("ep2", settings.current().currentProject?.value)
         assertTrue(controller.finished.value)
         assertEquals(0, sv.sessionsOpened)
+    }
+
+    @Test fun createCompletesWhenCallerCancelled() = runTest {
+        configureUnreachable()
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { controller.create(name("desk-tour")) }
+        job.cancel()
+        job.join()
+        val now = clock.now()
+        val e = stores.projectCacheDao.all().first().singleOrNull { it.name == "desk-tour" }
+        assertEquals(ProjectCacheEntry("desk-tour", 0, now, now, true), e)
+        assertEquals("desk-tour", settings.current().currentProject?.value)
+        assertTrue(controller.finished.value)
+    }
+
+    @Test fun pickCompletesWhenCallerCancelled() = runTest {
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { controller.pick(name("ep2")) }
+        job.cancel()
+        job.join()
+        assertEquals("ep2", settings.current().currentProject?.value)
+        assertTrue(controller.finished.value)
     }
 }

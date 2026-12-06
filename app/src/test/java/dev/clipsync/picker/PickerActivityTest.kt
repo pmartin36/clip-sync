@@ -144,6 +144,12 @@ class PickerActivityTest {
         assertEquals("first", currentProject())
     }
 
+    @Test fun activityHasNoAppScope() {
+        val file = File("src/main/java/dev/clipsync/picker/PickerActivity.kt")
+        assertTrue("missing ${file.path}", file.exists())
+        assertFalse(SourceScan.codeOnly(file.readText()).contains("appScope"))
+    }
+
     @Test fun dimAmountMatchesMockup() = assertEquals(0.55f, launch().window.attributes.dimAmount, 0.0001f)
 
     @Test fun reusableContentSignatureAndNoCommands() {
