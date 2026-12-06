@@ -20,7 +20,7 @@ fun formattingViolations(source: String, relPath: String): List<String> {
     }
     if (relPath != "src/main/java/dev/clipsync/status/StatusCopy.kt") {
         val fragments = listOf("%02d", "just now", "min ago", " KB", " MB", " GB")
-        val countTemplate = Regex("""[$][{]?[A-Za-z_.]+[}]? clips?(?![\w-])""")
+        val countTemplate = Regex("""[$][{]?[A-Za-z_.]+[}]? (clips?|projects?|ms)(?![\w-])""")
         for (literal in SourceScan.stringLiterals(source)) {
             val hit = fragments.firstOrNull { literal.text.contains(it) } ?: countTemplate.find(literal.text)?.value
             if (hit != null) found += "$relPath:${literal.line}: formatting literal ${literal.text}"
@@ -41,6 +41,10 @@ class FormattersOwnershipTest {
     @Test fun pad() = fails("val s = \"%02d:%02d\".format(h, m)")
     @Test fun templateClips() = fails("val s = \"\$n clips\"")
     @Test fun bracedClip() = fails("val s = \"\${count} clip\"")
+    @Test fun templateProjectsInSettings() = fails("val s = \"\$n projects\"", "src/main/java/dev/clipsync/settings/SettingsState.kt")
+    @Test fun bracedProject() = fails("val s = \"\${count} project\"")
+    @Test fun templateLatency() = fails("val s = \"\$ms ms\"")
+    @Test fun bracedLatency() = fails("val s = \"\${p.latencyMs} ms\"")
     @Test fun minAgo() = fails("val s = \"5 min ago\"")
     @Test fun justNow() = fails("val s = \"just now\"")
     @Test fun kb() = fails("val s = \"48 KB\"")
@@ -52,6 +56,10 @@ class FormattersOwnershipTest {
     @Test fun formatFileSize() = fails("val s = Formatter.formatFileSize(ctx, n)")
     @Test fun formatDateTime() = fails("val s = DateUtils.formatDateTime(ctx, t, 0)")
 
+    @Test fun newProjectLabel() = passes("val s = \"New project\"")
+    @Test fun currentProjectLabel() = passes("val s = \"Current project\"")
+    @Test fun itemsWord() = passes("val s = \"items\"")
+    @Test fun projectTemplateInOwner() = passes("val s = \"\$n projects\"", owner)
     @Test fun appName() = passes("val s = \"Clip Sync\"")
     @Test fun keyComment() = passes("val s = \"\$type \$key clip-sync\"")
     @Test fun commentIgnored() = passes("// \"\$n clips\"")

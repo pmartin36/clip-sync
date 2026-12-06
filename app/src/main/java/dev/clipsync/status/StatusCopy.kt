@@ -6,6 +6,8 @@ import dev.clipsync.ui.format.Formatters
 data class StatusText(val text: String, val color: ColorToken)
 
 class StatusCopy(private val formatters: Formatters) {
+    fun hostKeyChanged(): StatusText = StatusText("Host key changed", ColorToken.DANGER)
+
     fun statusLine(view: StatusView): StatusText {
         val s = view.snapshot
         val on = s.modeOn
@@ -112,7 +114,7 @@ class StatusCopy(private val formatters: Formatters) {
     fun pill(view: StatusView): StatusText {
         val s = view.snapshot
         return when (s.blockedReason) {
-            BlockedReason.HOST_KEY_CHANGED -> StatusText("Host key changed", ColorToken.DANGER)
+            BlockedReason.HOST_KEY_CHANGED -> hostKeyChanged()
             BlockedReason.PAUSED_MOBILE_DATA -> StatusText("Paused · mobile data", ColorToken.WARNING)
             BlockedReason.NO_ROUTE -> StatusText("Waiting for connection", ColorToken.WARNING)
             BlockedReason.NONE -> when (val c = s.lastConnection) {

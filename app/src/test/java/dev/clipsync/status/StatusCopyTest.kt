@@ -27,6 +27,8 @@ class StatusCopyTest {
 
     private fun line(v: StatusView, text: String, color: ColorToken) = assertEquals(StatusText(text, color), copy.statusLine(v))
 
+    @Test fun hostKeyChangedText() = assertEquals(StatusText("Host key changed", DANGER), copy.hostKeyChanged())
+
     @Test fun ruleHostKey() = line(view(on = true, blocked = HOST_KEY_CHANGED, n = 2, m = 3, upload = up, pct = 5), "Uploads stopped · host key changed", DANGER)
     @Test fun rulePausedMobile() = line(view(blocked = PAUSED_MOBILE_DATA, m = 4, upload = up), "4 clips paused · on mobile data", WARNING)
     @Test fun ruleOnUploading() = line(view(on = true, n = 3, m = 2, upload = up, pct = 42), "3 tagged · uploading 42% · LAN", ACCENT)

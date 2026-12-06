@@ -55,6 +55,11 @@ class Commands(
         uploadScheduler.requiredNetworkChanged()
     }
 
+    suspend fun setAllowMobileData(on: Boolean) = commandsLock.withLock {
+        settings.setAllowMobileData(on)
+        uploadScheduler.requiredNetworkChanged()
+    }
+
     suspend fun changeProject(name: ProjectName) = commandsLock.withLock {
         enforceLocked(true)
         modeController.changeProject(name)

@@ -58,6 +58,11 @@ class FormattersTest {
     @Test fun clipCountMany() = assertEquals("12 clips", f.clipCount(12))
     @Test fun clipCountZero() = assertEquals("0 clips", f.clipCount(0))
 
+    @Test fun projectCountOne() = assertEquals("1 project", f.projectCount(1))
+    @Test fun projectCountMany() = assertEquals("7 projects", f.projectCount(7))
+    @Test fun projectCountZero() = assertEquals("0 projects", f.projectCount(0))
+    @Test fun latency14() = assertEquals("14 ms", f.latency(14))
+
     private fun ago(delta: Long) = clock.now() - delta
     @Test fun relativeJustNow() = assertEquals("just now", f.relative(ago(10_000)))
     @Test fun relativeFuture() = assertEquals("just now", f.relative(ago(-5_000)))

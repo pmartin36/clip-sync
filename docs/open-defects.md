@@ -31,3 +31,10 @@ Untag deletes the remote `.part` of a non-DONE item best-effort after the local 
 - OWNER: unassigned
 - OBSERVATION: the widget host-key button (app/src/main/java/dev/clipsync/widget/WidgetTaps.kt:52), notification OPEN_SETTINGS (app/src/main/java/dev/clipsync/notify/StatusNotification.kt:51) and widget reconfigure (app/src/main/java/dev/clipsync/widget/WidgetConfigureActivity.kt:15) start `ScreenIntents.settings` with `FLAG_ACTIVITY_NEW_TASK` (app/src/main/java/dev/clipsync/ui/ScreenIntents.kt:12-13). SettingsActivity shares the package affinity with MainActivity (AndroidManifest.xml:27-29), so with a MainActivity task present Settings lands on top of it and Back from Settings shows the main screen instead of the home screen. Measured for the identical intent from the picker gear before b2-t2 changed that call site; not separately run for these three entry points.
 - FIX: give these entry points a placement that does not join the `dev.clipsync` task (own affinity for SettingsActivity, which needs a manifest change, or a dedicated intent in ScreenIntents).
+
+## Deleted source clip holds up the upload queue
+- SEVERITY: low
+- FEATURE: clip-sync-m3-finish (found by the b3-t2 validator device run on emulator-5554)
+- OWNER: unassigned
+- OBSERVATION: app/src/main/java/dev/clipsync/upload/UploadEngine.kt:102-115 `process` returns `FAILED_ATTEMPT` on the first queued item that fails, so newer queued items are not tried in that run, and the follow-up waits the backoff for the highest attempt count. A queued item whose MediaStore row was deleted (lastError `transfer failed: content://media/external/video/media/20`) fails every run; a newer clip queued behind it on an allowed network uploaded 6 min 41 s after the request, only once the deleted item reached 5 attempts and went FAILED.
+- FIX: treat a missing source (FileNotFoundException from the content URI, or no MediaStore row) as GONE or FAILED immediately, and keep processing the remaining queued items after a per-item failure.

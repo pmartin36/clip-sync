@@ -224,6 +224,30 @@ class CommandsTest {
         assertEquals(listOf(Call.REQUIRED_NETWORK_CHANGED), recording.inner.calls)
     }
 
+    @Test fun setAllowMobileDataWritesBeforeNetworkChange() = runTest {
+        var valueAtCall: Boolean? = null
+        val recording = object : UploadScheduler {
+            val inner = FakeUploadScheduler()
+            override fun requestUpload() = inner.requestUpload()
+            override fun syncNow() = inner.syncNow()
+            override fun stopSync() = inner.stopSync()
+            override fun requiredNetworkChanged() {
+                valueAtCall = kotlinx.coroutines.runBlocking { stores.settingsRepository.current().allowMobileData }
+                inner.requiredNetworkChanged()
+            }
+        }
+        commands(recording).setAllowMobileData(true)
+        assertEquals(true, valueAtCall)
+        assertEquals(listOf(Call.REQUIRED_NETWORK_CHANGED), recording.inner.calls)
+    }
+
+    @Test fun setAllowMobileDataFalseWrites() = runTest {
+        stores.settingsRepository.setAllowMobileData(true)
+        commands().setAllowMobileData(false)
+        assertEquals(false, stores.settingsRepository.current().allowMobileData)
+        assertEquals(listOf(Call.REQUIRED_NETWORK_CHANGED), upload.calls)
+    }
+
     @Test fun untagLastRemovesNewestPendingItem() = runTest {
         project("p")
         val c = commands()

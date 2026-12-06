@@ -51,6 +51,10 @@ class Formatters(private val clock: Clock, val zone: ZoneId) {
 
     fun clipCount(n: Int): String = if (n == 1) "1 clip" else "$n clips"
 
+    fun projectCount(n: Int): String = if (n == 1) "1 project" else "$n projects"
+
+    fun latency(ms: Long): String = "$ms ms"
+
     fun relative(millis: Long): String {
         val d = clock.now() - millis
         return when {
