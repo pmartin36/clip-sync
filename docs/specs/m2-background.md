@@ -31,7 +31,7 @@ One `AppGraph` (in `app/AppGraph.kt`) builds the milestone 1 objects and the upl
 - `stopSync()` cancels `clip-sync-upload` when the mode is off; the engine stops cooperatively and the `.part` stays.
 - The upload worker reconciles, then runs the engine, then decides the follow-up (if the follow-up flag was set during the run, it queues one immediate follow-up instead of giving up or waiting):
   - DONE_ALL: nothing.
-  - NO_ROUTE: mode on → follow-up after `Backoff.delaySeconds(retryStreak)` and the streak increases; mode off → if 10 minutes have passed since the later of `noRouteSince` and the end of the last session, mark given up and schedule nothing, else follow-up after the backoff delay.
+  - NO_ROUTE: mode on → follow-up after `Backoff.delaySeconds(retryStreak)` and the streak increases; mode off → if 10 minutes have passed since the later of `noRouteSince` and the end of the last session, mark given up and schedule nothing, else follow-up after the backoff delay. The give-up therefore lands at the first run after the 10-minute mark; its timing follows JobScheduler (see `docs/spec.md`, Routing).
   - FAILED_ATTEMPT (either mode, never gives up): follow-up after `Backoff.delaySeconds(a - 1)` where `a` is the highest `attempts` among QUEUED items, giving 30 s, 60 s, 120 s, ... up to the 5-attempt limit.
   - NO_NETWORK or PAUSED: follow-up with no delay carrying the network constraint (WorkManager waits for the network).
   - HOST_KEY_CHANGED: nothing.
@@ -79,7 +79,7 @@ Pixel 10, Android 17, `~/Android/Sdk/platform-tools/adb`. SSH target: a throwawa
 2. A clip recorded with the camera app (driven over adb) is tagged after it finishes saving and uploads by itself; a 50 MB pushed clip does the same. Evidence: `ClipSyncUpload` log lines and the file in the sshd folder.
 3. Killing the process during a 500 MB upload (`adb shell run-as dev.clipsync kill -9 <pid>`, pid changes) is followed by WorkManager rerunning the work and the same file reaching full size, resuming rather than restarting (log shows the offset).
 4. `sync=true` during a running upload does not restart it and a follow-up runs after it.
-5. Mode off with the sshd stopped: after 10 minutes the status line is `<n> clips waiting · tap to sync` and no further runs are scheduled.
+5. Mode off with the sshd stopped, and the app not deferred by Android (Unrestricted battery on, or `am set-standby-bucket dev.clipsync active`, recorded before the step): at the first upload run after the 10-minute mark, no later than 15 minutes after the mode stopped, the status line is `<n> clips waiting · tap to sync` and no further runs are scheduled.
 6. The notification's Stop action stops the mode without opening any activity.
-7. After `adb reboot` with a queued item and the sshd reachable, the item uploads without opening the app.
+7. After `adb reboot` with a queued item and the sshd reachable, and the phone unlocked once by the user (the app is not direct-boot aware, so nothing runs before the first unlock), the item uploads without opening the app.
 8. Notification screenshots for mode on uploading, mode on waiting, and finishing uploads with the mode off, compared against the mockup.

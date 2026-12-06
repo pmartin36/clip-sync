@@ -46,35 +46,16 @@ a{color:#8AB0FF}a:hover{color:#B5CCFF}
     <!-- Routes -->
     <section style="display: flex; flex-direction: column; gap: 10px">
       <h2 style="margin: 0 4px; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: {{accent}}">Addresses</h2>
-      <p style="margin: 0 4px; font-size: 13px; color: #A3AAB2">Tried top to bottom. The first one that answers with the trusted host key is used.</p>
-      <div style="background: #1C1F23; border-radius: 16px; padding: 8px 16px; display: flex; flex-direction: column">
-
-        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #2C3036">
-          <span style="width: 28px; height: 28px; border-radius: 14px; background: #243149; color: {{accent}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">1</span>
-          <div style="flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0">
-            <label for="lan" style="font-size: 13px; font-weight: 500; color: #C3C9D0">Home network</label>
-            <input id="lan" value="192.168.1.50" style="height: 44px; box-sizing: border-box; border: 1px solid #3A3F46; border-radius: 10px; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #ECEEF0; background: #15181B">
-          </div>
-          <button aria-label="Move Home network down" style="width: 44px; height: 44px; border: none; background: transparent; border-radius: 22px; color: #C3C9D0; display: flex; align-items: center; justify-content: center">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 9h8"/><path d="M8 15h8"/></svg>
-          </button>
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="primary" style="font-size: 13px; font-weight: 500; color: #C3C9D0; margin-left: 4px">IP / hostname</label>
+          <input id="primary" value="192.168.1.50" style="height: 48px; box-sizing: border-box; border: 1px solid #3A3F46; border-radius: 10px; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #ECEEF0; background: #15181B">
         </div>
-
-        <div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #2C3036">
-          <span style="width: 28px; height: 28px; border-radius: 14px; background: #243149; color: {{accent}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">2</span>
-          <div style="flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0">
-            <label for="ts" style="font-size: 13px; font-weight: 500; color: #C3C9D0">Tailscale</label>
-            <input id="ts" value="editbox" style="height: 44px; box-sizing: border-box; border: 1px solid #3A3F46; border-radius: 10px; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #ECEEF0; background: #15181B">
-          </div>
-          <button aria-label="Move Tailscale" style="width: 44px; height: 44px; border: none; background: transparent; border-radius: 22px; color: #C3C9D0; display: flex; align-items: center; justify-content: center">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 9h8"/><path d="M8 15h8"/></svg>
-          </button>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="backup" style="font-size: 13px; font-weight: 500; color: #C3C9D0; margin-left: 4px">Backup IP / hostname (optional)</label>
+          <input id="backup" value="editbox" style="height: 48px; box-sizing: border-box; border: 1px solid #3A3F46; border-radius: 10px; padding: 0 12px; font: 400 16px Inter, sans-serif; color: #ECEEF0; background: #15181B">
+          <span style="font-size: 12px; color: #A3AAB2; margin-left: 4px">Tried when the first doesn't answer, e.g. a Tailscale name.</span>
         </div>
-
-        <button style="height: 48px; border: none; background: transparent; color: {{accent}}; font: 600 14px Inter, sans-serif; display: flex; align-items: center; gap: 8px; padding: 0 4px">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-          Add address
-        </button>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 4px">
@@ -92,12 +73,12 @@ a{color:#8AB0FF}a:hover{color:#B5CCFF}
         <span style="font-size: 12px; color: #A3AAB2">Last test · just now</span>
         <div style="display: flex; align-items: center; gap: 10px; font-size: 14px">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5FD38D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Reachable"><path d="M5 12l5 5 9-10"/></svg>
-          <span style="flex: 1">Home network</span>
+          <span style="flex: 1">Primary</span>
           <span style="color: #A3AAB2">14 ms</span>
         </div>
         <div style="display: flex; align-items: center; gap: 10px; font-size: 14px">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5FD38D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Reachable"><path d="M5 12l5 5 9-10"/></svg>
-          <span style="flex: 1">Tailscale</span>
+          <span style="flex: 1">Backup</span>
           <span style="color: #A3AAB2">41 ms</span>
         </div>
         <div style="display: flex; align-items: center; gap: 10px; font-size: 14px">

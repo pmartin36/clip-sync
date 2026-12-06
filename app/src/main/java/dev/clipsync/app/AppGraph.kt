@@ -102,6 +102,8 @@ object AppGraphs {
             installed ?: production ?: ProductionAppGraph(context.applicationContext).also { production = it }
         }
 
+    internal val productionBuilt: Boolean get() = production != null
+
     fun install(graph: AppGraph) {
         installed = graph
     }
