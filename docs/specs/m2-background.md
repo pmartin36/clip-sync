@@ -4,7 +4,7 @@ Milestone 2 of 3 of `docs/spec.md`. It turns milestone 1's logic into a working 
 
 Milestone 1 is built and committed (`d4ffe2c`, `f766af8`, `d915659`). This milestone uses its classes as they are: `ModeController`, `Reconciler`, `UploadEngine` (`run(network, isStopped): RunResult`, `evaluateEligibility(network)`), `Router`, `SshIdentity`, `ForgetHostKey`, `Untag`, `ManualAdd`, `StatusRepository`, `StatusCopy`, `SettingsRepository`, `MediaStoreSource`, `MediaStoreQuery.triggerUris(tagPhotos)`, `UploadPolicy.requiredNetwork(settings)`, `Backoff.delaySeconds(n)`, `DataGraph`, and the interfaces `UploadScheduler`, `SyncStateSource`, `NetworkState`, `UploadLogger`, `Clock`. Changing milestone 1 code is allowed only where a task below says so.
 
-Milestone 3 adds the widget UI, the screens and the standby test. Out of scope here, except the command receiver the widget will use.
+Milestones 3 and 4 add the widget UI, the screens and the standby test. Out of scope here, except the command receiver the widget will use.
 
 ## Gate
 

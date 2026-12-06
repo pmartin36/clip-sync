@@ -5,6 +5,7 @@ import android.util.Log
 import dev.clipsync.commands.CommandsGraph
 import dev.clipsync.notify.NotifyGraph
 import dev.clipsync.notify.StatusNotification
+import dev.clipsync.widget.WidgetGraph
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -15,6 +16,7 @@ class StartupSequence(
     private val ensureKey: () -> Unit,
     private val registerCommands: () -> Unit,
     private val startRefresher: () -> Unit,
+    private val startWidgetRefresher: () -> Unit,
     private val reconcile: suspend () -> Unit,
     private val onAppStart: suspend () -> Unit,
 ) {
@@ -24,6 +26,7 @@ class StartupSequence(
         ensureKey()
         registerCommands()
         startRefresher()
+        startWidgetRefresher()
         return scope.launch {
             step("reconcile") { reconcile() }
             step("onAppStart") { onAppStart() }
@@ -48,6 +51,7 @@ class StartupSequence(
                 ensureKey = { AppGraphs.get(app).identity.ensureKeyPair() },
                 registerCommands = { CommandsGraph.commands(app) },
                 startRefresher = { NotifyGraph.refresher(app).start(scope) },
+                startWidgetRefresher = { WidgetGraph.refresher(app).start(scope) },
                 reconcile = { AppGraphs.get(app).reconcile() },
                 onAppStart = { CommandsGraph.commands(app).onAppStart() },
             )

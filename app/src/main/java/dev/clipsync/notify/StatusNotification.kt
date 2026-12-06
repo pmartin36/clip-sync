@@ -10,10 +10,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import dev.clipsync.R
 import dev.clipsync.commands.CommandActions
-import dev.clipsync.picker.PickerActivity
-import dev.clipsync.settings.SettingsActivity
 import dev.clipsync.status.NotificationAction
 import dev.clipsync.ui.MainActivity
+import dev.clipsync.ui.ScreenIntents
 
 object StatusNotification {
     const val NOTIFICATION_ID = 1
@@ -34,7 +33,7 @@ object StatusNotification {
             .setShowWhen(true)
             .setContentTitle(model.title)
             .setContentText(model.text)
-            .setContentIntent(activity(context, 0, MainActivity::class.java))
+            .setContentIntent(activity(context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)))
         model.whenMillis?.let { builder.setWhen(it) }
         model.progress?.let { builder.setProgress(100, it.percent, false) }
         model.actions.forEachIndexed { i, action ->
@@ -48,15 +47,15 @@ object StatusNotification {
         NotificationAction.UNTAG_LAST -> CommandActions.pendingIntent(context, CommandActions.UNTAG_LAST)
         NotificationAction.UPLOAD_NOW -> CommandActions.pendingIntent(context, CommandActions.UPLOAD_NOW)
         NotificationAction.STOP_SYNC -> CommandActions.pendingIntent(context, CommandActions.STOP_SYNC)
-        NotificationAction.CHANGE_PROJECT -> activity(context, 1, PickerActivity::class.java)
-        NotificationAction.OPEN_SETTINGS -> activity(context, 2, SettingsActivity::class.java)
+        NotificationAction.CHANGE_PROJECT -> activity(context, 1, ScreenIntents.picker(context))
+        NotificationAction.OPEN_SETTINGS -> activity(context, 2, ScreenIntents.settings(context))
     }
 
-    private fun activity(context: Context, code: Int, cls: Class<*>): PendingIntent =
+    private fun activity(context: Context, code: Int, intent: Intent): PendingIntent =
         PendingIntent.getActivity(
             context,
             code,
-            Intent(context, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 }

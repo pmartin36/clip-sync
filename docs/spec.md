@@ -1,6 +1,6 @@
 # Clip Sync v1 spec
 
-This is the full product spec. It is built in three milestones, each with its own contract: `docs/specs/m1-core.md`, `docs/specs/m2-background.md`, `docs/specs/m3-screens.md`.
+This is the full product spec. It is built in four milestones, each with its own contract: `docs/specs/m1-core.md`, `docs/specs/m2-background.md`, `docs/specs/m3-screens.md` (widget, picker, settings), and `docs/specs/m4-library.md` (main screen, gallery, first run, standby test).
 
 Android app that tags videos recorded while "YouTube mode" is on and uploads them over SFTP into per-project folders on a Linux editing machine. Nothing is installed on the editing machine beyond its existing `sshd`.
 

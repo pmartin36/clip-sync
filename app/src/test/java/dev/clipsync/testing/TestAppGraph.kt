@@ -10,6 +10,8 @@ import dev.clipsync.data.db.SessionDao
 import dev.clipsync.data.db.TaggedItemDao
 import dev.clipsync.mode.ModeController
 import dev.clipsync.platform.MediaStoreSource
+import dev.clipsync.sftp.ConnectionProbe
+import dev.clipsync.sftp.RemoteOps
 import dev.clipsync.ssh.AddressConnector
 import dev.clipsync.ssh.ForgetHostKey
 import dev.clipsync.ssh.Router
@@ -52,7 +54,10 @@ class TestAppGraph(
     val mediaSource: MediaSource = FakeMediaSource(),
     val reconciler: Reconciler = Reconciler(sessionDao, taggedItemDao, exclusionDao, settings, mediaSource, clock),
     override val modeController: ModeController = ModeController(sessionDao, settings, reconciler, clock),
-    val router: Router = Router(settings, AddressConnector(identity)),
+    val connector: AddressConnector = AddressConnector(identity),
+    val router: Router = Router(settings, connector),
+    override val remoteOps: RemoteOps = RemoteOps(router, settings, projectCacheDao, status, clock),
+    override val connectionProbe: ConnectionProbe = ConnectionProbe(settings, connector, projectCacheDao, clock),
     override val untag: Untag = Untag(sessionDao, taggedItemDao, exclusionDao, settings, router, projectCacheDao, clock),
     override val manualAdd: ManualAdd = ManualAdd(taggedItemDao, exclusionDao, uploadScheduler),
     override val forgetHostKey: ForgetHostKey = ForgetHostKey(settings, status, taggedItemDao, uploadScheduler),

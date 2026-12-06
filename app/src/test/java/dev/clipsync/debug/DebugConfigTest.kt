@@ -100,4 +100,22 @@ class DebugConfigTest {
             DebugConfig.parse(map),
         )
     }
+
+    @Test fun pinWidgetTrueMapsToPin() {
+        assertEquals(listOf(DebugAction.PinWidget), parse("pinWidget" to "true"))
+        assertEquals(listOf(DebugAction.PinWidget), parse("pinWidget" to " TRUE "))
+    }
+
+    @Test fun pinWidgetOtherValuesIgnored() {
+        assertEquals(emptyList<DebugAction>(), parse("pinWidget" to "false"))
+        assertEquals(emptyList<DebugAction>(), parse("pinWidget" to "yes"))
+        assertEquals(emptyList<DebugAction>(), parse("pinWidget" to ""))
+    }
+
+    @Test fun pinWidgetComesLast() {
+        assertEquals(
+            listOf(DebugAction.Block(BlockedReason.PAUSED_MOBILE_DATA), DebugAction.PinWidget),
+            parse("pinWidget" to "true", "reason" to "PAUSED_MOBILE_DATA"),
+        )
+    }
 }

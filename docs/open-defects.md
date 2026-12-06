@@ -17,3 +17,10 @@ Untag deletes the remote `.part` of a non-DONE item best-effort after the local 
 - OWNER: unassigned
 - OBSERVATION: (b) a process kill during an item's first chunk leaves `<name>.part` on the server while bytesUploaded stays 0 (UploadEngine.kt writes the resume offset before the first progress update), so Untag (app/src/main/java/dev/clipsync/tagging/Untag.kt:40, condition `state == UPLOADING || bytesUploaded > 0`) skips it once the row is reset to QUEUED. (c) a kill between the rename and `markDone` in UploadEngine.transfer leaves the final file under a non-DONE row; Untag of that row deletes only the `.part`, not the final file.
 - FIX: a persisted cleanup record of remote leftovers keyed by project + displayName, processed on the next connected run.
+
+## Widget icon buttons have no TalkBack labels
+- SEVERITY: low
+- FEATURE: clip-sync-m3-screens (found by research on b1-t3, confirmed validating b1-t3)
+- OWNER: unassigned
+- OBSERVATION: app/src/main/java/dev/clipsync/widget/WidgetContent.kt passes `contentDescription = null` to every Image (play/stop, project chevron, untag, upload now, sync, host-key warning). docs/specs/m3-screens.md "Gate" assigns widget labels to `StatusCopy`, and app/src/main/java/dev/clipsync/status/StatusCopy.kt has no labels for these buttons (`actionLabel(NotificationAction)` has no play or Sync entry). No task in the feature adds them.
+- FIX: add widget button labels to `StatusCopy` and pass them as `contentDescription` in WidgetContent.kt.

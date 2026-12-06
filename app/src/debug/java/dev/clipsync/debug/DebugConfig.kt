@@ -17,6 +17,7 @@ sealed interface DebugAction {
     data object FailNewest : DebugAction
     data object ForceGiveUp : DebugAction
     data object DumpStatus : DebugAction
+    data object PinWidget : DebugAction
 }
 
 object DebugConfig {
@@ -43,6 +44,7 @@ object DebugConfig {
         if (flag(extras, FAIL_NEWEST)) out += DebugAction.FailNewest
         if (flag(extras, FORCE_GIVE_UP)) out += DebugAction.ForceGiveUp
         if (flag(extras, DUMP_STATUS)) out += DebugAction.DumpStatus
+        if (flag(extras, PIN_WIDGET)) out += DebugAction.PinWidget
         return out
     }
 
@@ -62,4 +64,5 @@ object DebugConfig {
     private const val FAIL_NEWEST = "failNewest"
     private const val FORCE_GIVE_UP = "forceGiveUp"
     private const val DUMP_STATUS = "dumpStatus"
+    private const val PIN_WIDGET = "pinWidget"
 }

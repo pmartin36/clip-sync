@@ -22,6 +22,8 @@ import dev.clipsync.data.db.SessionDao
 import dev.clipsync.data.db.TaggedItemDao
 import dev.clipsync.mode.ModeController
 import dev.clipsync.platform.MediaStoreSource
+import dev.clipsync.sftp.ConnectionProbe
+import dev.clipsync.sftp.RemoteOps
 import dev.clipsync.ssh.ForgetHostKey
 import dev.clipsync.ssh.SshIdentity
 import dev.clipsync.status.StatusCopy
@@ -56,6 +58,8 @@ interface AppGraph {
     val untag: Untag
     val manualAdd: ManualAdd
     val forgetHostKey: ForgetHostKey
+    val remoteOps: RemoteOps
+    val connectionProbe: ConnectionProbe
     val evaluateEligibility: suspend (NetworkState) -> Unit
 }
 
@@ -70,7 +74,8 @@ class ProductionAppGraph(context: Context) : AppGraph {
     override val clock: Clock = RealClock
     override val media by lazy { MediaStoreSource(app.contentResolver) }
     override val identity by lazy { SshIdentity(File(app.filesDir, "ssh")) }
-    private val router by lazy { Router(settings, AddressConnector(identity)) }
+    private val connector by lazy { AddressConnector(identity) }
+    private val router by lazy { Router(settings, connector) }
     override val network: NetworkState by lazy { AndroidNetworkState(app) }
     override val syncState: SyncStateSource by lazy { AndroidSyncStateSource(app) }
     override val status by lazy { StatusRepository(DataGraph.statusStore(app), sessionDao, taggedItemDao, settings, syncState) }
@@ -91,6 +96,8 @@ class ProductionAppGraph(context: Context) : AppGraph {
     override val untag by lazy { Untag(sessionDao, taggedItemDao, exclusionDao, settings, router, projectCacheDao, clock) }
     override val manualAdd by lazy { ManualAdd(taggedItemDao, exclusionDao, uploadScheduler) }
     override val forgetHostKey by lazy { ForgetHostKey(settings, status, taggedItemDao, uploadScheduler) }
+    override val remoteOps by lazy { RemoteOps(router, settings, projectCacheDao, status, clock) }
+    override val connectionProbe by lazy { ConnectionProbe(settings, connector, projectCacheDao, clock) }
 }
 
 object AppGraphs {

@@ -23,7 +23,7 @@ class StatusCopy(private val formatters: Formatters) {
             !on && up != null -> StatusText("$m left · $pct% · ${up.route}", ColorToken.ACCENT)
             on && s.blockedReason == BlockedReason.NO_ROUTE ->
                 StatusText("$n tagged · waiting for connection", ColorToken.WARNING)
-            !on && m > 0 && (s.gaveUp || s.syncRunState == SyncRunState.NONE) ->
+            clipsWaiting(s) ->
                 StatusText("$m clips waiting · tap to sync", ColorToken.WARNING)
             !on && s.blockedReason == BlockedReason.NO_ROUTE ->
                 StatusText("$m left · waiting for connection", ColorToken.WARNING)
@@ -34,6 +34,23 @@ class StatusCopy(private val formatters: Formatters) {
             else -> StatusText("All clips uploaded", ColorToken.MUTED)
         }
     }
+
+    fun widgetAction(view: StatusView): WidgetAction {
+        val s = view.snapshot
+        return when {
+            s.blockedReason == BlockedReason.HOST_KEY_CHANGED -> WidgetAction.OPEN_SETTINGS
+            s.blockedReason == BlockedReason.PAUSED_MOBILE_DATA -> WidgetAction.UPLOAD_NOW
+            s.modeOn -> WidgetAction.UNTAG_LAST
+            clipsWaiting(s) -> WidgetAction.SYNC
+            else -> WidgetAction.NONE
+        }
+    }
+
+    fun projectLabel(view: StatusView): String = view.snapshot.project ?: "Choose project"
+
+    private fun clipsWaiting(s: StatusSnapshot): Boolean =
+        !s.modeOn && s.currentUpload == null && s.pendingCount > 0 &&
+            (s.gaveUp || s.syncRunState == SyncRunState.NONE)
 
     fun modeCard(view: StatusView): StatusText {
         val s = view.snapshot

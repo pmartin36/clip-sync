@@ -13,10 +13,14 @@ object CommandActions {
     const val UPLOAD_NOW = "dev.clipsync.action.UPLOAD_NOW"
     val ALL: List<String> = listOf(START_MODE, STOP_MODE, SYNC, STOP_SYNC, UNTAG_LAST, UPLOAD_NOW)
 
+    fun intent(context: Context, action: String): Intent {
+        require(action in ALL) { "Unknown command action: $action" }
+        return Intent(context, CommandReceiver::class.java).setAction(action)
+    }
+
     fun pendingIntent(context: Context, action: String): PendingIntent {
         val code = ALL.indexOf(action)
         require(code >= 0) { "Unknown command action: $action" }
-        val intent = Intent(context, CommandReceiver::class.java).setAction(action)
-        return PendingIntent.getBroadcast(context, code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return PendingIntent.getBroadcast(context, code, intent(context, action), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 }

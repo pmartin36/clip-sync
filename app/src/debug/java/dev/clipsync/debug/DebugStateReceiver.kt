@@ -1,6 +1,8 @@
 package dev.clipsync.debug
 
+import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.util.Log
@@ -8,6 +10,7 @@ import dev.clipsync.app.AppGraphs
 import dev.clipsync.commands.CommandsGraph
 import dev.clipsync.commands.ReceiverAsync
 import dev.clipsync.data.db.MAX_ATTEMPTS
+import dev.clipsync.widget.ClipWidgetReceiver
 import kotlinx.coroutines.flow.first
 
 class DebugStateReceiver : BroadcastReceiver() {
@@ -43,11 +46,26 @@ private suspend fun run(action: DebugAction, app: Context) {
         is DebugAction.Block -> g.status.setBlocked(action.reason)
         DebugAction.FailNewest ->
             g.taggedItemDao.newest()?.let { g.taggedItemDao.markFailedAttempt(it.id, MAX_ATTEMPTS, "debug") }
+        DebugAction.PinWidget -> pinWidget(app, tag)
         DebugAction.ForceGiveUp -> g.status.markGaveUp()
         DebugAction.DumpStatus -> {
             val view = g.status.view.first()
             Log.i(tag, "STATUS ${g.statusCopy.statusLine(view).text}")
             Log.i(tag, "JOB ${view.snapshot.syncRunState}")
         }
+    }
+}
+
+private fun pinWidget(app: Context, tag: String) {
+    val mgr = AppWidgetManager.getInstance(app)
+    if (!mgr.isRequestPinAppWidgetSupported) {
+        Log.i(tag, "PIN_WIDGET unsupported")
+        return
+    }
+    try {
+        val ok = mgr.requestPinAppWidget(ComponentName(app, ClipWidgetReceiver::class.java), null, null)
+        Log.i(tag, "PIN_WIDGET requested=$ok")
+    } catch (e: IllegalStateException) {
+        Log.w(tag, "PIN_WIDGET failed: ${e.message}")
     }
 }

@@ -3,6 +3,8 @@ package dev.clipsync.app
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import dev.clipsync.core.RealClock
+import dev.clipsync.sftp.ConnectionProbe
+import dev.clipsync.ssh.Router
 import dev.clipsync.status.StatusRepository
 import dev.clipsync.testing.FakeNetworkState
 import dev.clipsync.testing.TestAppGraph
@@ -40,6 +42,7 @@ class AppGraphTest {
         AppGraph::media, AppGraph::identity, AppGraph::network, AppGraph::syncState, AppGraph::uploadScheduler,
         AppGraph::engineRunner, AppGraph::reconcile, AppGraph::autoOffDeadline, AppGraph::modeController,
         AppGraph::untag, AppGraph::manualAdd, AppGraph::forgetHostKey, AppGraph::evaluateEligibility,
+        AppGraph::remoteOps, AppGraph::connectionProbe,
     )
 
     @Test fun everyAccessorNonNull() {
@@ -115,5 +118,24 @@ class AppGraphTest {
         graph.reconcile()
         graph.engineRunner.run(FakeNetworkState()) { false }
         assertEquals(listOf("reconcile", "engine"), graph.calls)
+    }
+
+    @Test fun testGraphHasRemoteOpsAndProbe() {
+        val graph = TestAppGraph(stores)
+        assertNotNull(graph.remoteOps)
+        assertNotNull(graph.connectionProbe)
+    }
+
+    @Test fun routerAndProbeShareOneConnector() {
+        val graph = ProductionAppGraph(context)
+        graph.connectionProbe
+        graph.untag
+        fun field(type: Class<*>, name: String) = type.getDeclaredField(name).apply { isAccessible = true }
+        val graphConnector = (field(ProductionAppGraph::class.java, "connector\$delegate").get(graph) as Lazy<*>).value
+        val router = (field(ProductionAppGraph::class.java, "router\$delegate").get(graph) as Lazy<*>).value
+        val routerConnector = field(Router::class.java, "connector").get(router)
+        val probeConnector = field(ConnectionProbe::class.java, "connector").get(graph.connectionProbe)
+        assertSame(graphConnector, routerConnector)
+        assertSame(graphConnector, probeConnector)
     }
 }

@@ -22,6 +22,7 @@ import dev.clipsync.testing.ModeCall
 import dev.clipsync.testing.TestAppGraph
 import dev.clipsync.testing.TestStores
 import dev.clipsync.work.ModeEnforcerRegistry
+import dev.clipsync.widget.WidgetGraph
 import dev.clipsync.work.ModeGraph
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
@@ -50,7 +51,7 @@ class StartupSequenceTest {
     @get:Rule val stores = TestStores()
 
     @After fun tearDown() {
-        AppGraphs.reset(); ModeGraph.reset(); CommandsGraph.reset(); NotifyGraph.reset(); ModeEnforcerRegistry.reset()
+        AppGraphs.reset(); ModeGraph.reset(); CommandsGraph.reset(); NotifyGraph.reset(); WidgetGraph.reset(); ModeEnforcerRegistry.reset()
     }
 
     private val log = CopyOnWriteArrayList<String>()
@@ -63,6 +64,7 @@ class StartupSequenceTest {
         ensureKey = { log.add("key") },
         registerCommands = { log.add("commands") },
         startRefresher = { log.add("refresher") },
+        startWidgetRefresher = { log.add("widget") },
         reconcile = reconcile,
         onAppStart = onAppStart,
     )
@@ -70,13 +72,20 @@ class StartupSequenceTest {
     @Test fun runsSynchronousStepsInOrderBeforeReturning() = runTest {
         val scope = TestScope(StandardTestDispatcher(testScheduler))
         sequence().run(scope)
-        assertEquals(listOf("channel", "key", "commands", "refresher"), log.toList())
+        assertEquals(listOf("channel", "key", "commands", "refresher", "widget"), log.toList())
     }
 
     @Test fun registersCommandsBeforeStartingRefresher() = runTest {
         val scope = TestScope(StandardTestDispatcher(testScheduler))
         sequence().run(scope)
         assertTrue(log.indexOf("commands") in 0 until log.indexOf("refresher"))
+    }
+
+    @Test fun startsWidgetRefresherRightAfterNotificationRefresherAndBeforeReconcile() = runTest {
+        val scope = TestScope(StandardTestDispatcher(testScheduler))
+        sequence().run(scope)
+        advanceUntilIdle()
+        assertEquals(listOf("refresher", "widget", "reconcile"), log.filter { it in setOf("refresher", "widget", "reconcile") })
     }
 
     @Test fun onAppStartWaitsForReconcile() = runTest {
@@ -87,7 +96,7 @@ class StartupSequenceTest {
         assertFalse(log.contains("onAppStart"))
         gate.complete(Unit)
         advanceUntilIdle()
-        assertEquals(listOf("reconcile-start", "reconcile", "onAppStart"), log.drop(4))
+        assertEquals(listOf("reconcile-start", "reconcile", "onAppStart"), log.drop(5))
     }
 
     @Test fun reconcileFailureStillRunsOnAppStartAndDoesNotEscape() = runTest {
