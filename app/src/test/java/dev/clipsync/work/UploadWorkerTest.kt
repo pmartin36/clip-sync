@@ -311,7 +311,8 @@ class UploadWorkerTest {
 
     private fun assertOneImmediateFollowUp(original: UUID, network: NetworkType) {
         val open = unfinished()
-        assertEquals(1, open.size)
+        val listing = open.joinToString { "${it.id}=${it.state}" + if (it.id == original) " (original)" else "" }
+        assertEquals("unfinished work (original=$original): $listing", 1, open.size)
         assertNotEquals(original, open.single().id)
         assertEquals(0L, delaySeconds(open.single().id))
         assertEquals(network, spec(open.single().id).constraints.requiredNetworkType)
@@ -462,6 +463,7 @@ class UploadWorkerTest {
             assertEquals(listOf(b), unfinished().map { it.id })
             releaseBEngine.complete(Unit)
             withTimeoutOrNull(20_000) { while (unfinished().none { it.id != b }) delay(20) }
+            awaitNotRunning(b)
             assertOneImmediateFollowUp(b, NetworkType.UNMETERED)
         } finally {
             scope.cancel()
