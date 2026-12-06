@@ -237,4 +237,121 @@ class UploadEngineTest {
         f.engine().run(f.network) { false }
         assertEquals(1, f.server.sessionsOpened)
     }
+
+    private suspend fun assertDeletedAndBUploaded(a: Long, b: Long, bData: ByteArray) {
+        val rowA = dao.byId(a)!!
+        assertEquals(ItemState.FAILED, rowA.state)
+        assertEquals(5, rowA.attempts)
+        assertEquals("source deleted from phone", rowA.lastError)
+        assertEquals(ItemState.DONE, dao.byId(b)!!.state)
+        assertArrayEquals(bData, Files.readAllBytes(f.remote("ep1", "b.mp4")))
+        assertFalse(Files.exists(f.remote("ep1", "a.mp4.part")))
+        assertFalse(Files.exists(f.remote("ep1", "a.mp4")))
+    }
+
+    @Test fun failedItemDoesNotStopLaterItemsInTheRun() = runTest {
+        f.configure()
+        val bData = f.bytes(6000, 2)
+        val a = f.enqueue("a.mp4", f.bytes(10_000), mediaId = 1, dateAdded = 100)
+        val b = f.enqueue("b.mp4", bData, mediaId = 2, dateAdded = 200)
+        val reader = FailingSourceReader(f.source, 100, setOf(f.uri(1)))
+        assertEquals(RunResult.FAILED_ATTEMPT, f.engine(reader = reader).run(f.network) { false })
+        assertEquals(ItemState.DONE, dao.byId(b)!!.state)
+        assertArrayEquals(bData, Files.readAllBytes(f.remote("ep1", "b.mp4")))
+        val rowA = dao.byId(a)!!
+        assertEquals(ItemState.QUEUED, rowA.state)
+        assertEquals(1, rowA.attempts)
+        assertTrue(rowA.lastError!!.startsWith("transfer failed: "))
+    }
+
+    @Test fun failedItemIsAttemptedOncePerRun() = runTest {
+        f.configure()
+        f.enqueue("a.mp4", f.bytes(10_000), mediaId = 1, dateAdded = 100)
+        f.enqueue("b.mp4", f.bytes(6000, 2), mediaId = 2, dateAdded = 200)
+        f.engine(reader = FailingSourceReader(f.source, 100, setOf(f.uri(1)))).run(f.network) { false }
+        assertEquals(1, f.fake.opens.count { it.first == f.uri(1) })
+    }
+
+    @Test fun lastFailureEndsRunWithoutPendingWait() = runTest {
+        f.configure()
+        f.enqueue("a.mp4", f.bytes(10_000))
+        assertEquals(RunResult.FAILED_ATTEMPT, f.engine(reader = FailingSourceReader(f.source, 100)).run(f.network) { false })
+        assertTrue(f.delays.isEmpty())
+    }
+
+    @Test fun failureThenNeverClearingPendingItemEndsFailedAttempt() = runTest {
+        f.configure()
+        val a = f.enqueue("a.mp4", f.bytes(10_000), mediaId = 1, dateAdded = 100)
+        f.enqueue("b.mp4", f.bytes(6000, 2), mediaId = 2, dateAdded = 200, pending = true)
+        val reader = FailingSourceReader(f.source, 100, setOf(f.uri(1)))
+        assertEquals(RunResult.FAILED_ATTEMPT, f.engine(reader = reader).run(f.network) { false })
+        assertEquals(1, dao.byId(a)!!.attempts)
+        assertEquals(24, f.delays.size)
+    }
+
+    @Test fun deletedSourceRowFailsAtOnceAndLaterItemUploads() = runTest {
+        f.configure()
+        val bData = f.bytes(6000, 2)
+        val a = f.enqueue("a.mp4", f.bytes(10_000), mediaId = 1, dateAdded = 100, present = false)
+        val b = f.enqueue("b.mp4", bData, mediaId = 2, dateAdded = 200)
+        assertEquals(RunResult.DONE_ALL, f.engine().run(f.network) { false })
+        assertDeletedAndBUploaded(a, b, bData)
+    }
+
+    @Test fun sourceOpenFileNotFoundFailsAtOnceAndLeavesNoPart() = runTest {
+        f.configure()
+        val bData = f.bytes(6000, 2)
+        val a = f.enqueue("a.mp4", f.bytes(10_000), mediaId = 1, dateAdded = 100)
+        val b = f.enqueue("b.mp4", bData, mediaId = 2, dateAdded = 200)
+        f.engine(reader = FileGoneSourceReader(f.source, setOf(f.uri(1)))).run(f.network) { false }
+        assertDeletedAndBUploaded(a, b, bData)
+    }
+
+    @Test fun deletedSourceRemovesPartLeftByEarlierAttempt() = runTest {
+        f.configure()
+        f.enqueue("a.mp4", f.bytes(10_000), present = false)
+        Files.createDirectories(f.remote("ep1", "a.mp4").parent)
+        Files.write(f.remote("ep1", "a.mp4.part"), f.bytes(100, 4))
+        f.engine().run(f.network) { false }
+        assertFalse(Files.exists(f.remote("ep1", "a.mp4.part")))
+    }
+
+    @Test fun resetDeletedItemFailsTheSameWayOnNextRun() = runTest {
+        f.configure()
+        val a = f.enqueue("a.mp4", f.bytes(10_000), present = false)
+        f.engine().run(f.network) { false }
+        dao.resetAttempts(a)
+        f.engine().run(f.network) { false }
+        val row = dao.byId(a)!!
+        assertEquals(ItemState.FAILED, row.state)
+        assertEquals(5, row.attempts)
+        assertEquals("source deleted from phone", row.lastError)
+    }
+
+    @Test fun pendingCheckIoExceptionCountsOneAttemptAndLaterItemUploads() = runTest {
+        f.configure()
+        val a = f.enqueue("a.mp4", f.bytes(10_000), mediaId = 1, dateAdded = 100)
+        val b = f.enqueue("b.mp4", f.bytes(6000, 2), mediaId = 2, dateAdded = 200)
+        val reader = object : SourceReader by f.source {
+            override fun isPending(uri: String): Boolean {
+                if (uri == f.uri(1)) throw java.io.IOException("io")
+                return f.source.isPending(uri)
+            }
+        }
+        assertEquals(RunResult.FAILED_ATTEMPT, f.engine(reader = reader).run(f.network) { false })
+        assertEquals(1, dao.byId(a)!!.attempts)
+        assertEquals(ItemState.QUEUED, dao.byId(a)!!.state)
+        assertEquals(ItemState.DONE, dao.byId(b)!!.state)
+    }
+
+    @Test fun invalidProjectItemFailsOneAttemptAndLaterItemUploads() = runTest {
+        f.configure()
+        val a = f.enqueue("a.mp4", f.bytes(10_000), project = "a/b", mediaId = 1, dateAdded = 100)
+        val b = f.enqueue("b.mp4", f.bytes(6000, 2), mediaId = 2, dateAdded = 200)
+        assertEquals(RunResult.FAILED_ATTEMPT, f.engine().run(f.network) { false })
+        val rowA = dao.byId(a)!!
+        assertEquals(1, rowA.attempts)
+        assertEquals("invalid project name", rowA.lastError)
+        assertEquals(ItemState.DONE, dao.byId(b)!!.state)
+    }
 }

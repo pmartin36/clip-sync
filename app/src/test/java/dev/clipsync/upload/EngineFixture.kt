@@ -67,9 +67,14 @@ class CountingSourceReader(private val inner: SourceReader) : SourceReader by in
 }
 
 /** Streams fail with IOException once `failAfter` bytes have been served. */
-class FailingSourceReader(private val inner: SourceReader, private val failAfter: Long) : SourceReader by inner {
+class FailingSourceReader(
+    private val inner: SourceReader,
+    private val failAfter: Long,
+    private val uris: Set<String>? = null,
+) : SourceReader by inner {
     override fun open(uri: String, offset: Long): InputStream {
         val s = inner.open(uri, offset)
+        if (uris != null && uri !in uris) return s
         var served = 0L
         return object : InputStream() {
             override fun read(): Int {
@@ -82,6 +87,14 @@ class FailingSourceReader(private val inner: SourceReader, private val failAfter
                 return s.read(b, off, want).also { if (it > 0) served += it }
             }
         }
+    }
+}
+
+/** The row is present but the file is gone: `open` throws FileNotFoundException for `uris`. */
+class FileGoneSourceReader(private val inner: SourceReader, private val uris: Set<String>) : SourceReader by inner {
+    override fun open(uri: String, offset: Long): InputStream {
+        if (uri in uris) throw java.io.FileNotFoundException(uri)
+        return inner.open(uri, offset)
     }
 }
 
@@ -128,9 +141,10 @@ class EngineFixture(val stores: TestStores) : Closeable {
         state: ItemState = ItemState.QUEUED,
         pending: Boolean = false,
         attempts: Int = 0,
+        present: Boolean = true,
     ): Long {
         val uri = uri(mediaId)
-        fake.put(uri, bytes, pending)
+        if (present) fake.put(uri, bytes, pending)
         return stores.taggedItemDao.insertIgnore(
             TaggedItem(
                 mediaStoreId = mediaId, contentUri = uri, displayName = name, sizeBytes = bytes.size.toLong(),

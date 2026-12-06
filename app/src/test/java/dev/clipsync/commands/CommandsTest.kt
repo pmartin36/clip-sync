@@ -19,6 +19,7 @@ import dev.clipsync.testing.FakeUploadScheduler.Call
 import dev.clipsync.testing.ModeCall
 import dev.clipsync.testing.TestAppGraph
 import dev.clipsync.testing.TestStores
+import dev.clipsync.upload.EngineFixture
 import dev.clipsync.work.ModeEnforcerRegistry
 import dev.clipsync.work.ModeGraph
 import kotlinx.coroutines.Dispatchers
@@ -259,6 +260,59 @@ class CommandsTest {
 
     @Test fun untagLastWithNoSessionIsNothing() = runTest {
         assertEquals(UntagResult.NOTHING, commands().untagLast())
+    }
+
+    // untag(itemId) and retry(itemId)
+
+    @Test fun untagQueuedItemRemovesRowAndExcludes() = runTest {
+        queueItem(1, null)
+        val id = stores.taggedItemDao.byMediaStoreId(1)!!.id
+        assertEquals(UntagResult.REMOVED, commands().untag(id))
+        assertNull(stores.taggedItemDao.byId(id))
+        assertTrue(stores.exclusionDao.contains(1))
+    }
+
+    @Test fun untagUnknownIdIsNothing() = runTest {
+        assertEquals(UntagResult.NOTHING, commands().untag(999))
+        assertEquals(emptyList<Long>(), stores.exclusionDao.all())
+    }
+
+    @Test fun retryResetsFailedItemThenSyncsOnce() = runTest {
+        queueItem(1, null)
+        val id = stores.taggedItemDao.byMediaStoreId(1)!!.id
+        stores.taggedItemDao.markFailedAttempt(id, 5, "x")
+        assertEquals(ItemState.FAILED, stores.taggedItemDao.byId(id)!!.state)
+        var atSync: TaggedItem? = null
+        val recording = object : UploadScheduler {
+            val inner = FakeUploadScheduler()
+            override fun requestUpload() = inner.requestUpload()
+            override fun syncNow() {
+                atSync = kotlinx.coroutines.runBlocking { stores.taggedItemDao.byId(id) }
+                inner.syncNow()
+            }
+            override fun stopSync() = inner.stopSync()
+            override fun requiredNetworkChanged() = inner.requiredNetworkChanged()
+        }
+        commands(recording).retry(id)
+        assertEquals(listOf(ItemState.QUEUED, 0, null), atSync?.let { listOf(it.state, it.attempts, it.lastError) })
+        val row = stores.taggedItemDao.byId(id)!!
+        assertEquals(ItemState.QUEUED, row.state)
+        assertEquals(0, row.attempts)
+        assertNull(row.lastError)
+        assertEquals(listOf(Call.SYNC_NOW), recording.inner.calls)
+    }
+
+    @Test fun retryOfDeletedSourceFailsAgainOnNextRun() = runTest {
+        EngineFixture(stores).use { f ->
+            f.configure()
+            val a = f.enqueue("a.mp4", f.bytes(10_000), state = ItemState.FAILED, attempts = 5, present = false)
+            commands().retry(a)
+            f.engine().run(f.network) { false }
+            val row = stores.taggedItemDao.byId(a)!!
+            assertEquals(ItemState.FAILED, row.state)
+            assertEquals(5, row.attempts)
+            assertEquals("source deleted from phone", row.lastError)
+        }
     }
 
     // changeProject

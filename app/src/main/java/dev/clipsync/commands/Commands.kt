@@ -46,6 +46,13 @@ class Commands(
 
     suspend fun untagLast(): UntagResult = commandsLock.withLock { untag.untagLast() }
 
+    suspend fun untag(itemId: Long): UntagResult = commandsLock.withLock { untag.untag(itemId) }
+
+    suspend fun retry(itemId: Long) = commandsLock.withLock {
+        taggedItemDao.resetAttempts(itemId)
+        uploadScheduler.syncNow()
+    }
+
     suspend fun syncNow() = commandsLock.withLock { uploadScheduler.syncNow() }
 
     suspend fun stopSync() = commandsLock.withLock { uploadScheduler.stopSync() }

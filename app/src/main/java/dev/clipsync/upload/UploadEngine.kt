@@ -4,6 +4,7 @@ import dev.clipsync.core.Clock
 import dev.clipsync.data.ProjectName
 import dev.clipsync.data.SettingsRepository
 import dev.clipsync.data.db.ItemLock
+import dev.clipsync.data.db.MAX_ATTEMPTS
 import dev.clipsync.data.db.ProjectCacheDao
 import dev.clipsync.data.db.TaggedItemDao
 import dev.clipsync.data.db.ItemState
@@ -17,6 +18,7 @@ import dev.clipsync.status.BlockedReason
 import dev.clipsync.status.ConnectionResult
 import dev.clipsync.status.CurrentUpload
 import dev.clipsync.status.StatusRepository
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.EnumSet
 import kotlinx.coroutines.CancellationException
@@ -91,27 +93,47 @@ class UploadEngine(
         return result
     }
 
-    private enum class Outcome { DONE, GONE, INTERRUPTED, FAILED }
+    private enum class Outcome { DONE, GONE, DELETED, INTERRUPTED, FAILED }
+
+    private class SourceDeleted(cause: FileNotFoundException) : Exception(cause)
+
+    private inline fun <T> fromSource(read: () -> T): T =
+        try { read() } catch (e: FileNotFoundException) { throw SourceDeleted(e) }
+
+    private fun endOf(failed: Boolean): RunResult = if (failed) RunResult.FAILED_ATTEMPT else RunResult.DONE_ALL
 
     private suspend fun process(session: RemoteSession, fs: RemoteFs, folder: String, isStopped: () -> Boolean): RunResult {
         var waitStart: Long? = null
+        val tried = HashSet<Long>()
+        var failed = false
         while (true) {
-            val queued = items.queuedOldestFirst()
-            if (queued.isEmpty()) return RunResult.DONE_ALL
+            val queued = items.queuedOldestFirst().filter { it.id !in tried }
+            if (queued.isEmpty()) return endOf(failed)
             var progressed = false
             for (item in queued) {
                 val pending = try {
-                    source.isPending(item.contentUri)
+                    fromSource { source.isPending(item.contentUri) }
+                } catch (e: SourceDeleted) {
+                    failDeleted(fs, item)
+                    progressed = true
+                    continue
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     failAttempt(item, e)
-                    return RunResult.FAILED_ATTEMPT
+                    tried.add(item.id)
+                    failed = true
+                    progressed = true
+                    continue
                 }
                 if (pending) continue
                 when (uploadOne(session, fs, folder, item, isStopped)) {
-                    Outcome.DONE, Outcome.GONE -> progressed = true
+                    Outcome.DONE, Outcome.GONE, Outcome.DELETED -> progressed = true
                     Outcome.INTERRUPTED -> return RunResult.INTERRUPTED
-                    Outcome.FAILED -> return RunResult.FAILED_ATTEMPT
+                    Outcome.FAILED -> {
+                        tried.add(item.id)
+                        failed = true
+                        progressed = true
+                    }
                 }
             }
             if (progressed) {
@@ -120,9 +142,19 @@ class UploadEngine(
             }
             val start = waitStart ?: clock.now().also { waitStart = it }
             if (isStopped()) return RunResult.INTERRUPTED
-            if (clock.now() - start >= PENDING_WAIT_MS) return RunResult.DONE_ALL
+            if (clock.now() - start >= PENDING_WAIT_MS) return endOf(failed)
             delayMillis(PENDING_RECHECK_MS)
             if (isStopped()) return RunResult.INTERRUPTED
+        }
+    }
+
+    private suspend fun failDeleted(fs: RemoteFs, item: TaggedItem) {
+        items.markFailedAttempt(item.id, MAX_ATTEMPTS, SOURCE_DELETED)
+        if (ProjectName.parse(item.project) == null) return
+        try {
+            fs.deletePart(item.project, item.displayName)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
         }
     }
 
@@ -147,6 +179,9 @@ class UploadEngine(
             }
             return try {
                 transfer(session, fs, folder, item, name, isStopped)
+            } catch (e: SourceDeleted) {
+                failDeleted(fs, item)
+                Outcome.DELETED
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 failAttempt(item, e)
@@ -168,7 +203,7 @@ class UploadEngine(
         val id = item.id
         val home = session.home
         fs.ensureProjectDir(name)
-        val total = withContext(Dispatchers.IO) { source.size(item.contentUri) }
+        val total = withContext(Dispatchers.IO) { fromSource { source.size(item.contentUri) } }
         if (fs.stat(item.project, item.displayName)?.size == total) {
             items.updateProgress(id, total)
             items.markDone(id, clock.now(), session.route)
@@ -219,10 +254,10 @@ class UploadEngine(
     ): Outcome {
         var offset = start
         val buf = ByteArray(chunkBytes)
-        val remote = withContext(Dispatchers.IO) { session.sftp.open(partPath, EnumSet.of(OpenMode.WRITE, OpenMode.CREAT)) }
-        remote.use {
-            val input = withContext(Dispatchers.IO) { source.open(item.contentUri, offset) }
-            input.use {
+        val input = withContext(Dispatchers.IO) { fromSource { source.open(item.contentUri, offset) } }
+        input.use {
+            val remote = withContext(Dispatchers.IO) { session.sftp.open(partPath, EnumSet.of(OpenMode.WRITE, OpenMode.CREAT)) }
+            remote.use {
                 while (offset < total) {
                     val len = minOf(chunkBytes.toLong(), total - offset).toInt()
                     val base = offset
@@ -260,5 +295,6 @@ class UploadEngine(
         const val PENDING_RECHECK_MS = 5_000L
         const val PENDING_WAIT_MS = 120_000L
         const val INVALID_PROJECT = "invalid project name"
+        const val SOURCE_DELETED = "source deleted from phone"
     }
 }
