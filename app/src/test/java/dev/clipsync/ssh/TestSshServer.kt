@@ -22,6 +22,17 @@ import org.apache.sshd.server.command.Command
 import org.apache.sshd.sftp.server.SftpSubsystem
 import org.apache.sshd.sftp.server.SftpSubsystemFactory
 
+/**
+ * Observes SFTP WRITE handling: the first write can be held until [holdFirstUntil] WRITE packets queue
+ * behind it; [failAt] (1-based) answers that write with an error status.
+ */
+class WriteProbe(val holdFirstUntil: Int = 0, val holdTimeoutMs: Long = 2_000, val failAt: Int = 0) {
+    val writes = AtomicInteger()
+    /** Max over writes of 1 + WRITE packets queued unprocessed. */
+    val peakOutstanding = AtomicInteger()
+    @Volatile var firstOutstanding = 0
+}
+
 /** In-process SFTP server rooted at a temp dir with public-key auth for one username. */
 class TestSshServer(
     val username: String,
@@ -38,6 +49,7 @@ class TestSshServer(
     private val server: SshServer = SshServer.setUpDefaultServer()
 
     val port: Int
+    @Volatile var writeProbe: WriteProbe? = null
     val sessionsOpened: Int get() = opened.get()
     val fingerprint: String get() = KeyUtils.getFingerPrint(hostKey.public)
 
@@ -61,6 +73,28 @@ class TestSshServer(
             override fun createSubsystem(channel: ChannelSession): Command =
                 object : SftpSubsystem(channel, this) {
                     override fun getDefaultDirectory(): Path = super.getDefaultDirectory().fileSystem.getPath(home)
+
+                    private fun queuedWrites(): Int = requests.count { b -> b.array()[b.rpos() + 4].toInt() == 6 }
+
+                    override fun doWrite(
+                        id: Int, handle: String, offset: Long, length: Int, data: ByteArray, doff: Int, remaining: Int,
+                    ) {
+                        val probe = writeProbe
+                        if (probe != null) {
+                            val n = probe.writes.incrementAndGet()
+                            if (n == 1 && probe.holdFirstUntil > 0) {
+                                val end = System.currentTimeMillis() + probe.holdTimeoutMs
+                                while (queuedWrites() < probe.holdFirstUntil && System.currentTimeMillis() < end) {
+                                    Thread.sleep(2)
+                                }
+                            }
+                            val outstanding = 1 + queuedWrites()
+                            if (n == 1) probe.firstOutstanding = outstanding
+                            probe.peakOutstanding.accumulateAndGet(outstanding) { a, b -> maxOf(a, b) }
+                            if (n == probe.failAt) throw java.io.IOException("probe write failure")
+                        }
+                        super.doWrite(id, handle, offset, length, data, doff, remaining)
+                    }
                 }
         })
         server.addSessionListener(object : SessionListener {

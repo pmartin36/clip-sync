@@ -140,6 +140,12 @@ class DaoTest {
         assertEquals(a.copy(bytesUploaded = 42), items.byId(a.id))
     }
 
+    @Test fun updateSizeChangesOnlySizeBytes() = runTest {
+        val a = put(item(1))
+        items.updateSize(a.id, 4242)
+        assertEquals(a.copy(sizeBytes = 4242), items.byId(a.id))
+    }
+
     @Test fun deleteRemovesRow() = runTest {
         val a = put(item(1))
         items.delete(a.id)

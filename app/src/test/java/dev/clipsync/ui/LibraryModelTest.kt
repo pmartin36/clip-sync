@@ -215,4 +215,11 @@ class LibraryModelTest {
         assertNull(lib.note)
         assertEquals(1, lib.rows().size)
     }
+
+    @Test fun queuedRowWithRefreshedSizeShowsSourceSize() {
+        val lib = build(listOf(item(1, "a.mp4", size = 5_000_000, state = ItemState.QUEUED, uploaded = 1_000)))
+        assertTrue(lib.rows()[0].meta.startsWith(f.size(5_000_000)))
+        assertEquals(5_000_000L, lib.header!!.totalBytes)
+        assertTrue(lib.header!!.text.endsWith(f.size(5_000_000)))
+    }
 }

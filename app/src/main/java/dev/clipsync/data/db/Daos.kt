@@ -79,6 +79,9 @@ interface TaggedItemDao {
     @Query("UPDATE TaggedItem SET bytesUploaded = :bytesUploaded WHERE id = :id")
     suspend fun updateProgress(id: Long, bytesUploaded: Long)
 
+    @Query("UPDATE TaggedItem SET sizeBytes = :sizeBytes WHERE id = :id")
+    suspend fun updateSize(id: Long, sizeBytes: Long)
+
     @Query(
         "UPDATE TaggedItem SET attempts = :attempts, lastError = :lastError, " +
             "state = CASE WHEN :attempts >= $MAX_ATTEMPTS THEN 'FAILED' ELSE 'QUEUED' END WHERE id = :id",

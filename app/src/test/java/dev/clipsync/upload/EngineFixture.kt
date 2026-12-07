@@ -50,6 +50,11 @@ class CountingTaggedItemDao(private val real: TaggedItemDao) : TaggedItemDao by 
         real.updateProgress(id, bytesUploaded)
     }
 
+    override suspend fun updateSize(id: Long, sizeBytes: Long) {
+        events.add("size:$sizeBytes")
+        real.updateSize(id, sizeBytes)
+    }
+
     override suspend fun markDone(id: Long, uploadedAt: Long, routeUsed: String) {
         events.add("done:$id")
         real.markDone(id, uploadedAt, routeUsed)
@@ -142,12 +147,13 @@ class EngineFixture(val stores: TestStores) : Closeable {
         pending: Boolean = false,
         attempts: Int = 0,
         present: Boolean = true,
+        sizeBytes: Long = bytes.size.toLong(),
     ): Long {
         val uri = uri(mediaId)
         if (present) fake.put(uri, bytes, pending)
         return stores.taggedItemDao.insertIgnore(
             TaggedItem(
-                mediaStoreId = mediaId, contentUri = uri, displayName = name, sizeBytes = bytes.size.toLong(),
+                mediaStoreId = mediaId, contentUri = uri, displayName = name, sizeBytes = sizeBytes,
                 dateAddedMillis = dateAdded, mimeType = "video/mp4", durationMs = null, project = project,
                 sessionId = null, state = state, bytesUploaded = 0, attempts = attempts, lastError = null,
                 uploadedAt = null, routeUsed = null,

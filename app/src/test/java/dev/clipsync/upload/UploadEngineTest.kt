@@ -354,4 +354,65 @@ class UploadEngineTest {
         assertEquals("invalid project name", rowA.lastError)
         assertEquals(ItemState.DONE, dao.byId(b)!!.state)
     }
+
+    @Test fun uploadRefreshesSizeBytesFromSource() = runTest {
+        f.configure()
+        val id = f.enqueue("a.mp4", f.bytes(10_000), sizeBytes = 0)
+        assertEquals(RunResult.DONE_ALL, f.engine().run(f.network) { false })
+        assertEquals(ItemState.DONE, dao.byId(id)!!.state)
+        assertEquals(10_000L, dao.byId(id)!!.sizeBytes)
+        val events = f.dao.events
+        assertTrue(events.toString(), events.indexOf("size:10000") in 0 until events.indexOfFirst { it.startsWith("progress:") })
+    }
+
+    @Test fun failedTransferStillRefreshesSizeBytes() = runTest {
+        f.configure()
+        val id = f.enqueue("a.mp4", f.bytes(10_000), sizeBytes = 0)
+        assertEquals(RunResult.FAILED_ATTEMPT, f.engine(reader = FailingSourceReader(f.source, 4096)).run(f.network) { false })
+        val row = dao.byId(id)!!
+        assertEquals(1, row.attempts)
+        assertEquals(ItemState.QUEUED, row.state)
+        assertEquals(10_000L, row.sizeBytes)
+    }
+
+    @Test fun sameSizeSkipRefreshesSizeBytes() = runTest {
+        f.configure()
+        val id = f.enqueue("a.mp4", f.bytes(10_000), sizeBytes = 0)
+        Files.createDirectories(f.remote("ep1", "a.mp4").parent)
+        Files.write(f.remote("ep1", "a.mp4"), f.bytes(10_000, seed = 5))
+        assertEquals(RunResult.DONE_ALL, f.engine().run(f.network) { false })
+        assertTrue(f.fake.opens.isEmpty())
+        assertEquals(10_000L, dao.byId(id)!!.sizeBytes)
+    }
+
+    @Test fun growingSourceEndsWithLaterSize() = runTest {
+        f.configure()
+        val first = f.bytes(4_000)
+        val id = f.enqueue("a.mp4", first, sizeBytes = 0)
+        assertEquals(RunResult.FAILED_ATTEMPT, f.engine(reader = FailingSourceReader(f.source, 2048)).run(f.network) { false })
+        assertEquals(4_000L, dao.byId(id)!!.sizeBytes)
+        val longer = first + f.bytes(3_000, seed = 9)
+        f.fake.put(f.uri(1), longer, false)
+        f.clock.advanceBy(10 * 60_000L)
+        assertEquals(RunResult.DONE_ALL, f.engine().run(f.network) { false })
+        assertEquals(longer.size.toLong(), dao.byId(id)!!.sizeBytes)
+        assertArrayEquals(longer, Files.readAllBytes(f.remote("ep1", "a.mp4")))
+    }
+
+    @Test fun failedAttemptRowRendersSourceSizeInLibrary() = runTest {
+        f.configure()
+        val id = f.enqueue("a.mp4", f.bytes(5_000_000), sizeBytes = 0)
+        assertEquals(RunResult.FAILED_ATTEMPT, f.engine(chunk = 65_536, reader = FailingSourceReader(f.source, 65_536)).run(f.network) { false })
+        val row = dao.byId(id)!!
+        val fm = dev.clipsync.ui.format.Formatters(f.clock, java.time.ZoneId.of("UTC"))
+        assertTrue(fm.size(5_000_000) != fm.size(row.bytesUploaded))
+        val snap = dev.clipsync.status.StatusSnapshot(
+            false, dev.clipsync.status.BlockedReason.NONE, 0, 0, 0, null, "ep1", null,
+            ConnectionResult.NotYet, dev.clipsync.status.SyncRunState.NONE, false,
+        )
+        val lib = dev.clipsync.ui.LibraryModel(fm, dev.clipsync.status.StatusCopy(fm))
+            .build(listOf(row), null, null, dev.clipsync.status.StatusView(snap, null), dev.clipsync.data.Settings())
+        assertTrue(lib.groups.flatMap { it.items }[0].meta.startsWith(fm.size(5_000_000)))
+        assertEquals(5_000_000L, lib.header!!.totalBytes)
+    }
 }

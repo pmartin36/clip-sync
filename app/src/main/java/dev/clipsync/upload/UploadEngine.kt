@@ -204,6 +204,7 @@ class UploadEngine(
         val home = session.home
         fs.ensureProjectDir(name)
         val total = withContext(Dispatchers.IO) { fromSource { source.size(item.contentUri) } }
+        items.updateSize(id, total)
         if (fs.stat(item.project, item.displayName)?.size == total) {
             items.updateProgress(id, total)
             items.markDone(id, clock.now(), session.route)
@@ -258,6 +259,7 @@ class UploadEngine(
         input.use {
             val remote = withContext(Dispatchers.IO) { session.sftp.open(partPath, EnumSet.of(OpenMode.WRITE, OpenMode.CREAT)) }
             remote.use {
+                val out = remote.RemoteFileOutputStream(start, MAX_IN_FLIGHT_WRITES - 1)
                 while (offset < total) {
                     val len = minOf(chunkBytes.toLong(), total - offset).toInt()
                     val base = offset
@@ -271,9 +273,10 @@ class UploadEngine(
                         var k = 0
                         while (k < len) {
                             val part = minOf(SFTP_WRITE_BYTES, len - k)
-                            remote.write(base + k, buf, k, part)
+                            out.write(buf, k, part)
                             k += part
                         }
+                        out.flush()
                     }
                     offset += len
                     items.updateProgress(item.id, offset)
@@ -292,6 +295,7 @@ class UploadEngine(
         const val DEFAULT_CHUNK_BYTES = 1 shl 20
         const val MAX_CHUNK_BYTES = 4 shl 20
         const val SFTP_WRITE_BYTES = 32 * 1024
+        const val MAX_IN_FLIGHT_WRITES = 32
         const val PENDING_RECHECK_MS = 5_000L
         const val PENDING_WAIT_MS = 120_000L
         const val INVALID_PROJECT = "invalid project name"

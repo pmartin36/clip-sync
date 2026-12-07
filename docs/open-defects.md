@@ -38,3 +38,10 @@ Untag deletes the remote `.part` of a non-DONE item best-effort after the local 
 - OWNER: unassigned
 - OBSERVATION: on the API 36 emulator in system light mode, every main-screen capture of b2-t2 shows the status bar clock and icons drawn (0,0,0) on the app background (18,20,23); they are white only under a dialog window. All three activities call `enableEdgeToEdge()` with the default `SystemBarStyle.auto` (app/src/main/java/dev/clipsync/ui/MainActivity.kt:23, app/src/main/java/dev/clipsync/settings/SettingsActivity.kt:28, app/src/main/java/dev/clipsync/picker/PickerActivity.kt:29), which chooses dark icons in system light mode although the app theme is always dark.
 - FIX: one shared edge-to-edge setup used by every activity that passes `SystemBarStyle.dark(Color.TRANSPARENT)` for the status and navigation bars.
+
+## sshj client socket runs with Nagle enabled
+- SEVERITY: low
+- FEATURE: clip-sync-m5-device (found by research on b1-t2, registered validating b1-t2)
+- OWNER: unassigned
+- OBSERVATION: no `setTcpNoDelay` in sshj-0.41.2.jar or app/src/main (client built at app/src/main/java/dev/clipsync/ssh/Router.kt:33). Host loopback probe: blocking 32 KB SFTP writes moved 32 MB in 28,104 ms (about 28 ms per write); pipelined uploads still pay about 40 ms per chunk flush (32 MB: 1,391 ms at 1 MB chunks vs 462 ms at 4 MB chunks).
+- FIX: set TCP_NODELAY on the SSHClient socket (for example via a socket factory).
