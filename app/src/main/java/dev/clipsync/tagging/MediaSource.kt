@@ -8,4 +8,6 @@ data class MediaItem(
 interface MediaSource {
     /** Items with fromMillis <= dateAddedMillis <= toMillis (both inclusive); videos always, images only when includePhotos. */
     fun query(fromMillis: Long, toMillis: Long, includePhotos: Boolean): List<MediaItem>
+    /** Every item of the enabled kinds, newest first (dateAddedMillis desc, mediaStoreId desc); empty when both flags are false. */
+    fun all(includeVideos: Boolean, includePhotos: Boolean): List<MediaItem>
 }

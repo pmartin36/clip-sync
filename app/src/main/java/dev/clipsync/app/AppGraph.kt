@@ -31,6 +31,7 @@ import dev.clipsync.status.StatusRepository
 import dev.clipsync.status.SyncStateSource
 import dev.clipsync.status.UploadScheduler
 import dev.clipsync.tagging.ManualAdd
+import dev.clipsync.tagging.MediaSource
 import dev.clipsync.tagging.Untag
 import dev.clipsync.ui.format.Formatters
 import dev.clipsync.upload.NetworkState
@@ -47,6 +48,7 @@ interface AppGraph {
     val exclusionDao: ExclusionDao
     val projectCacheDao: ProjectCacheDao
     val media: MediaStoreSource
+    val mediaSource: MediaSource
     val identity: SshIdentity
     val network: NetworkState
     val syncState: SyncStateSource
@@ -73,6 +75,7 @@ class ProductionAppGraph(context: Context) : AppGraph {
     override val projectCacheDao by lazy { database.projectCacheDao() }
     override val clock: Clock = RealClock
     override val media by lazy { MediaStoreSource(app.contentResolver) }
+    override val mediaSource: MediaSource get() = media
     override val identity by lazy { SshIdentity(File(app.filesDir, "ssh")) }
     private val connector by lazy { AddressConnector(identity) }
     private val router by lazy { Router(settings, connector) }

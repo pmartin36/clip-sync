@@ -15,7 +15,7 @@ class PickerStateTest {
     private val now = 1_800_000_000_000L
     private val day = 86_400_000L
     private val formatters = Formatters(FakeClock(now), ZoneOffset.UTC)
-    private fun state(text: String) = PickerState("~/Videos/YouTube", emptyList(), false, text)
+    private fun state(text: String) = PickerState("~/Videos/YouTube", emptyList(), false, text, PickerCopy::helper)
     private fun name(s: String) = ProjectName.parse(s)!!
     private fun entry(n: String, files: Int, at: Long) = ProjectCacheEntry(n, files, at, at, false)
 
@@ -34,6 +34,14 @@ class PickerStateTest {
         assertEquals("Creates ~/Videos/YouTube/desk-tour and switches to it.", state("desk-tour").helper)
     @Test fun helperUsesTrimmedName() =
         assertEquals("Creates ~/Videos/YouTube/desk-tour and switches to it.", state(" desk-tour ").helper)
+    private fun custom(text: String) =
+        PickerState("~/Videos/YouTube", emptyList(), false, text) { f, n -> "X $f $n" }
+    @Test fun helperUsesSuppliedCopyForTypedName() = assertEquals("X ~/Videos/YouTube desk-tour", custom("desk-tour").helper)
+    @Test fun helperUsesSuppliedCopyForBlankText() =
+        assertEquals("X ~/Videos/YouTube ${PickerCopy.EXAMPLE_NAME}", custom("").helper)
+    @Test fun suppliedCopyHelperNullForInvalidText() = assertNull(custom("a/b").helper)
+    @Test fun statesWithSameCallableReferenceAreEqual() =
+        assertEquals(state("a"), state("a"))
     @Test fun helperNullForInvalidText() = assertNull(state("a/b").helper)
 
     @Test fun rowDetailUsesFormatters() {

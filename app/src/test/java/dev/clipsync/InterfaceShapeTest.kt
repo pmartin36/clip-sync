@@ -51,7 +51,9 @@ class InterfaceShapeTest {
     @Test fun sourceReader() = assertEquals(
         setOf("size(String):long", "isPending(String):boolean", "open(String,long):InputStream"), shape(SourceReader::class.java),
     )
-    @Test fun mediaSource() = assertEquals(setOf("query(long,long,boolean):List"), shape(MediaSource::class.java))
+    @Test fun mediaSource() = assertEquals(
+        setOf("query(long,long,boolean):List", "all(boolean,boolean):List"), shape(MediaSource::class.java),
+    )
 
     private fun fails(code: String) = assertTrue(code, timeViolations(code, "X.kt").isNotEmpty())
     private fun passes(code: String) = assertEquals(code, emptyList<String>(), timeViolations(code, "X.kt"))

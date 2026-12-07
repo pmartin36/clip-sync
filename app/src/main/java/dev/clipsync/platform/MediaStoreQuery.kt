@@ -11,7 +11,16 @@ import java.io.InputStream
 enum class MediaKind { VIDEO, IMAGE }
 
 enum class GalleryFilter(val kinds: List<MediaKind>) {
-    VIDEOS(listOf(MediaKind.VIDEO)), PHOTOS(listOf(MediaKind.IMAGE)), BOTH(listOf(MediaKind.VIDEO, MediaKind.IMAGE))
+    VIDEOS(listOf(MediaKind.VIDEO)), PHOTOS(listOf(MediaKind.IMAGE)), BOTH(listOf(MediaKind.VIDEO, MediaKind.IMAGE));
+
+    companion object {
+        fun of(includeVideos: Boolean, includePhotos: Boolean): GalleryFilter? = when {
+            includeVideos && includePhotos -> BOTH
+            includeVideos -> VIDEOS
+            includePhotos -> PHOTOS
+            else -> null
+        }
+    }
 }
 
 data class MediaQuerySpec(

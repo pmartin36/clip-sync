@@ -15,6 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
@@ -155,4 +156,94 @@ class MediaStoreQueryTest {
             dev.clipsync.debug.DebugMediaDumpReceiver.line(i),
         )
     }
+
+    @Test fun galleryFilterOfMapsAllFlagPairs() {
+        assertEquals(GalleryFilter.VIDEOS, GalleryFilter.of(true, false))
+        assertEquals(GalleryFilter.PHOTOS, GalleryFilter.of(false, true))
+        assertEquals(GalleryFilter.BOTH, GalleryFilter.of(true, true))
+        assertNull(GalleryFilter.of(false, false))
+    }
+
+    private fun providerSource(vararg videos: FakeRow, images: List<FakeRow> = emptyList()): Pair<MediaStoreSource, FakeMediaStoreProvider> {
+        val provider = Robolectric.setupContentProvider(FakeMediaStoreProvider::class.java, MediaStore.AUTHORITY)
+        provider.videos = videos.toList()
+        provider.images = images
+        val resolver = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver
+        return MediaStoreSource(resolver) to provider
+    }
+
+    private val v1 = FakeRow(1, "v1.mp4", 100, "video/mp4", 5000)
+    private val v2 = FakeRow(2, "v2.mp4", 200, "video/mp4", 6000)
+    private val i1 = FakeRow(3, "i1.jpg", 300, "image/jpeg", null)
+    private val i2 = FakeRow(4, "i2.jpg", 150, "image/jpeg", null)
+
+    @Test fun allVideosOnlyQueriesOnlyVideoCollection() {
+        val (source, provider) = providerSource(v1, v2, images = listOf(i1))
+        assertEquals(listOf(2L, 1L), source.all(true, false).map { it.mediaStoreId })
+        assertTrue(provider.queried.all { "video" in it })
+    }
+
+    @Test fun allPhotosOnlyQueriesOnlyImagesCollection() {
+        val (source, provider) = providerSource(v1, images = listOf(i1, i2))
+        assertEquals(listOf(3L, 4L), source.all(false, true).map { it.mediaStoreId })
+        assertTrue(provider.queried.all { "images" in it })
+    }
+
+    @Test fun allBothMergesNewestFirst() {
+        val (source, _) = providerSource(v1, v2, images = listOf(i1, i2))
+        assertEquals(listOf(3L, 2L, 4L, 1L), source.all(true, true).map { it.mediaStoreId })
+    }
+
+    @Test fun allBreaksEqualDatesOnHigherId() {
+        val (source, _) = providerSource(FakeRow(5, "a.mp4", 200, "video/mp4", 1), images = listOf(FakeRow(6, "b.jpg", 200, "image/jpeg", null)))
+        assertEquals(listOf(6L, 5L), source.all(true, true).map { it.mediaStoreId })
+    }
+
+    @Test fun allNeitherKindReturnsEmptyAndQueriesNothing() {
+        val (source, provider) = providerSource(v1, images = listOf(i1))
+        assertEquals(emptyList<MediaItem>(), source.all(false, false))
+        assertEquals(emptyList<String>(), provider.queried)
+    }
+}
+
+data class FakeRow(val id: Long, val name: String, val dateSeconds: Long, val mime: String, val durationMs: Long?)
+
+class FakeMediaStoreProvider : android.content.ContentProvider() {
+    @Volatile var videos: List<FakeRow> = emptyList()
+    @Volatile var images: List<FakeRow> = emptyList()
+    val queried = java.util.concurrent.CopyOnWriteArrayList<String>()
+
+    override fun onCreate() = true
+
+    override fun query(
+        uri: android.net.Uri, projection: Array<String>?, queryArgs: android.os.Bundle?,
+        cancellationSignal: android.os.CancellationSignal?,
+    ): android.database.Cursor {
+        queried.add(uri.toString())
+        val rows = if ("video" in uri.toString()) videos else images
+        val cols = projection ?: arrayOf("_id", "_display_name", "_size", "date_added", "mime_type", "is_pending", "duration")
+        val cursor = MatrixCursor(cols)
+        for (r in rows) {
+            cursor.addRow(cols.map<String, Any?> {
+                when (it) {
+                    "_id" -> r.id
+                    "_display_name" -> r.name
+                    "_size" -> 10L
+                    "date_added" -> r.dateSeconds
+                    "mime_type" -> r.mime
+                    "is_pending" -> 0
+                    "duration" -> r.durationMs
+                    else -> null
+                }
+            }.toTypedArray())
+        }
+        return cursor
+    }
+
+    override fun query(uri: android.net.Uri, projection: Array<String>?, selection: String?, selectionArgs: Array<String>?, sortOrder: String?) =
+        query(uri, projection, null, null)
+    override fun getType(uri: android.net.Uri): String? = null
+    override fun insert(uri: android.net.Uri, values: android.content.ContentValues?): android.net.Uri? = null
+    override fun delete(uri: android.net.Uri, selection: String?, selectionArgs: Array<String>?) = 0
+    override fun update(uri: android.net.Uri, values: android.content.ContentValues?, selection: String?, selectionArgs: Array<String>?) = 0
 }

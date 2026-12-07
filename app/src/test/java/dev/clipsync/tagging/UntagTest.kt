@@ -217,6 +217,7 @@ class UntagTest {
         val u = untag()
         var fired = false
         val racing = object : MediaSource {
+            override fun all(includeVideos: Boolean, includePhotos: Boolean): List<MediaItem> = media.all(includeVideos, includePhotos)
             override fun query(fromMillis: Long, toMillis: Long, includePhotos: Boolean): List<MediaItem> {
                 val r = media.query(fromMillis, toMillis, includePhotos)
                 if (!fired) {

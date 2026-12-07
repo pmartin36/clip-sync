@@ -44,6 +44,14 @@ class FakeMediaSource : MediaSource {
     private val items = CopyOnWriteArrayList<MediaItem>()
     private val recordedQueries = CopyOnWriteArrayList<Triple<Long, Long, Boolean>>()
     val queries: List<Triple<Long, Long, Boolean>> get() = recordedQueries.toList()
+    private val recordedAll = CopyOnWriteArrayList<Pair<Boolean, Boolean>>()
+    val allCalls: List<Pair<Boolean, Boolean>> get() = recordedAll.toList()
+    override fun all(includeVideos: Boolean, includePhotos: Boolean): List<MediaItem> {
+        recordedAll.add(includeVideos to includePhotos)
+        return items.filter {
+            (includeVideos && it.mimeType.startsWith("video/")) || (includePhotos && it.mimeType.startsWith("image/"))
+        }.sortedWith(compareByDescending<MediaItem> { it.dateAddedMillis }.thenByDescending { it.mediaStoreId })
+    }
     fun add(vararg items: MediaItem) { this.items.addAll(items) }
     fun remove(mediaStoreId: Long) { items.removeAll { it.mediaStoreId == mediaStoreId } }
     override fun query(fromMillis: Long, toMillis: Long, includePhotos: Boolean): List<MediaItem> {

@@ -51,7 +51,7 @@ class TestAppGraph(
     override val statusCopy: StatusCopy = StatusCopy(formatters),
     override val media: MediaStoreSource = MediaStoreSource(stores.context.contentResolver),
     override val identity: SshIdentity = SshIdentity(File(stores.context.filesDir, "ssh")),
-    val mediaSource: MediaSource = FakeMediaSource(),
+    override val mediaSource: MediaSource = FakeMediaSource(),
     val reconciler: Reconciler = Reconciler(sessionDao, taggedItemDao, exclusionDao, settings, mediaSource, clock),
     override val modeController: ModeController = ModeController(sessionDao, settings, reconciler, clock),
     val connector: AddressConnector = AddressConnector(identity),

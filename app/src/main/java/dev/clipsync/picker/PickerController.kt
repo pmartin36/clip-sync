@@ -2,11 +2,9 @@ package dev.clipsync.picker
 
 import dev.clipsync.app.AppGraph
 import dev.clipsync.commands.Commands
-import dev.clipsync.core.Clock
 import dev.clipsync.data.ProjectName
 import dev.clipsync.data.SettingsRepository
 import dev.clipsync.data.db.ProjectCacheDao
-import dev.clipsync.data.db.ProjectCacheEntry
 import dev.clipsync.sftp.RemoteOps
 import dev.clipsync.sftp.RemoteResult
 import dev.clipsync.ui.format.Formatters
@@ -22,9 +20,9 @@ class PickerController(
     private val remoteOps: RemoteOps,
     private val commands: Commands,
     private val projectCache: ProjectCacheDao,
+    private val creation: ProjectCreation,
     private val settings: SettingsRepository,
     private val formatters: Formatters,
-    private val clock: Clock,
 ) {
     private val offline = MutableStateFlow(false)
     private val fieldText = MutableStateFlow("")
@@ -32,7 +30,7 @@ class PickerController(
 
     val state: Flow<PickerState> =
         combine(projectCache.all(), settings.settings, offline, fieldText) { entries, s, off, text ->
-            PickerState(s.projectsFolder, PickerState.rows(entries, s.currentProject, formatters), off, text)
+            PickerState(s.projectsFolder, PickerState.rows(entries, s.currentProject, formatters), off, text, PickerCopy::helper)
         }.distinctUntilChanged()
     val finished: StateFlow<Boolean> = done
 
@@ -45,9 +43,7 @@ class PickerController(
     }
 
     suspend fun create(name: ProjectName): Unit = withContext(NonCancellable) {
-        val result = remoteOps.createProject(name)
-        val now = clock.now()
-        projectCache.upsert(ProjectCacheEntry(name.value, 0, now, now, result !is RemoteResult.Ok))
+        creation.create(name)
         commands.changeProject(name)
         done.value = true
     }
@@ -59,6 +55,7 @@ class PickerController(
 
     companion object {
         fun from(graph: AppGraph, commands: Commands) = PickerController(
-            graph.remoteOps, commands, graph.projectCacheDao, graph.settings, graph.formatters, graph.clock)
+            graph.remoteOps, commands, graph.projectCacheDao, ProjectCreation.from(graph), graph.settings,
+            graph.formatters)
     }
 }

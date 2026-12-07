@@ -11,6 +11,8 @@ data class PickerState(
     val rows: List<PickerRow>,
     val offline: Boolean,
     val fieldText: String,
+    /** Helper text template. Pass a callable reference so equal states compare equal. */
+    val helperCopy: (projectsFolder: String, name: String) -> String,
 ) {
     val createName: ProjectName? get() = ProjectName.parse(fieldText)
     val canCreate: Boolean get() = createName != null
@@ -18,8 +20,8 @@ data class PickerState(
     val helper: String? get() {
         val n = createName
         return when {
-            n != null -> PickerCopy.helper(projectsFolder, n.value)
-            fieldText.isBlank() -> PickerCopy.helper(projectsFolder, PickerCopy.EXAMPLE_NAME)
+            n != null -> helperCopy(projectsFolder, n.value)
+            fieldText.isBlank() -> helperCopy(projectsFolder, PickerCopy.EXAMPLE_NAME)
             else -> null
         }
     }

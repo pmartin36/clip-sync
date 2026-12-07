@@ -106,4 +106,26 @@ class FakesTest {
         assertEquals(listOf(RecordingUploadLogger.Event.Start(7, 1000, 200), RecordingUploadLogger.Event.Done(7, 1000, 1234)), l.events)
         assertEquals(listOf("UPLOAD_START 7 1000 offset=200", "UPLOAD_DONE 7 1000 1234"), l.lines)
     }
+
+    @Test fun fakeMediaSourceAllHonoursBothFlags() {
+        val f = FakeMediaSource()
+        f.add(media(1, 100), media(2, 200, "image/jpeg"))
+        assertEquals(listOf(1L), f.all(true, false).map { it.mediaStoreId })
+        assertEquals(listOf(2L), f.all(false, true).map { it.mediaStoreId })
+        assertEquals(listOf(2L, 1L), f.all(true, true).map { it.mediaStoreId })
+        assertEquals(emptyList<MediaItem>(), f.all(false, false))
+    }
+
+    @Test fun fakeMediaSourceAllOrdersNewestFirstThenHigherId() {
+        val f = FakeMediaSource()
+        f.add(media(1, 100), media(3, 300), media(2, 300))
+        assertEquals(listOf(3L, 2L, 1L), f.all(true, false).map { it.mediaStoreId })
+    }
+
+    @Test fun fakeMediaSourceAllRecordsCalls() {
+        val f = FakeMediaSource()
+        f.all(true, false)
+        f.all(true, true)
+        assertEquals(listOf(true to false, true to true), f.allCalls)
+    }
 }

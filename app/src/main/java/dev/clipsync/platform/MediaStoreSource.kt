@@ -18,6 +18,9 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource, Sou
     fun gallery(filter: GalleryFilter, limit: Int? = null): List<MediaItem> =
         MediaStoreQuery.newestFirst(MediaStoreQuery.galleryQueries(filter, limit).map(::run), limit)
 
+    override fun all(includeVideos: Boolean, includePhotos: Boolean): List<MediaItem> =
+        GalleryFilter.of(includeVideos, includePhotos)?.let { gallery(it) } ?: emptyList()
+
     override fun size(uri: String): Long {
         val parsed = Uri.parse(uri)
         val stat = try {
