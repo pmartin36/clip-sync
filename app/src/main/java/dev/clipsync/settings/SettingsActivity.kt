@@ -5,7 +5,6 @@ import android.content.ClipboardManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
@@ -16,6 +15,7 @@ import dev.clipsync.commands.CommandsGraph
 import dev.clipsync.data.AutoOffDelay
 import dev.clipsync.ui.theme.ClipSyncTheme
 import kotlinx.coroutines.launch
+import dev.clipsync.ui.theme.SystemBars
 
 class SettingsActivity : ComponentActivity() {
     internal lateinit var controller: SettingsController
@@ -25,7 +25,7 @@ class SettingsActivity : ComponentActivity() {
         get() = if (batteryUnrestricted) SettingsCopy.BATTERY_ON else SettingsCopy.BATTERY_TURN_ON
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        SystemBars.install(this)
         super.onCreate(savedInstanceState)
         controller = SettingsController.from(AppGraphs.get(this), CommandsGraph.commands(this))
         lifecycleScope.launch { controller.load() }

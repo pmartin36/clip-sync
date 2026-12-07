@@ -6,7 +6,6 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
@@ -20,13 +19,14 @@ import dev.clipsync.ui.theme.ClipSyncTheme
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import dev.clipsync.ui.theme.SystemBars
 
 class PickerActivity : ComponentActivity() {
     private lateinit var controller: PickerController
     private val busy = AtomicBoolean(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        SystemBars.install(this)
         super.onCreate(savedInstanceState)
         window.setDimAmount(SCRIM_DIM)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)

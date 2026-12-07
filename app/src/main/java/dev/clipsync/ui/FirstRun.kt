@@ -19,14 +19,14 @@ data class Grants(val video: Boolean, val images: Boolean, val userSelected: Boo
     val fullMedia: Boolean get() = video && images
 
     companion object {
-        fun read(context: Context): Grants {
+        fun read(context: Context, sdk: Int = Build.VERSION.SDK_INT): Grants {
             fun granted(permission: String) =
                 ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
             return Grants(
-                video = granted(Manifest.permission.READ_MEDIA_VIDEO),
-                images = granted(Manifest.permission.READ_MEDIA_IMAGES),
+                video = granted(FirstRun.videoPermission(sdk)),
+                images = granted(FirstRun.imagesPermission(sdk)),
                 userSelected = granted(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED),
-                notifications = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                notifications = sdk < Build.VERSION_CODES.TIRAMISU ||
                     granted(Manifest.permission.POST_NOTIFICATIONS),
             )
         }
@@ -34,6 +34,8 @@ data class Grants(val video: Boolean, val images: Boolean, val userSelected: Boo
 }
 
 enum class FirstRunStep { REQUEST_MEDIA, REQUEST_NOTIFICATIONS, OPEN_SETTINGS, NONE }
+
+enum class AllowAllStep { REQUEST_MEDIA, OPEN_APP_DETAILS }
 
 enum class BannerAction { ALLOW_ALL, OPEN_SETTINGS }
 
@@ -68,7 +70,18 @@ class FirstRun(private val settings: SettingsRepository, private val statusCopy:
     }
 
     companion object {
-        val MEDIA: Array<String> = arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_IMAGES)
+        internal fun videoPermission(sdk: Int): String =
+            if (sdk <= Build.VERSION_CODES.S_V2) Manifest.permission.READ_EXTERNAL_STORAGE else Manifest.permission.READ_MEDIA_VIDEO
+
+        internal fun imagesPermission(sdk: Int): String =
+            if (sdk <= Build.VERSION_CODES.S_V2) Manifest.permission.READ_EXTERNAL_STORAGE else Manifest.permission.READ_MEDIA_IMAGES
+
+        fun mediaRequest(sdk: Int = Build.VERSION.SDK_INT): Array<String> =
+            arrayOf(videoPermission(sdk), imagesPermission(sdk)).distinct().toTypedArray()
+
+        fun allowAll(rationale: (String) -> Boolean, sdk: Int = Build.VERSION.SDK_INT): AllowAllStep =
+            if (mediaRequest(sdk).any(rationale)) AllowAllStep.REQUEST_MEDIA else AllowAllStep.OPEN_APP_DETAILS
+
         const val NOTIFICATIONS: String = Manifest.permission.POST_NOTIFICATIONS
     }
 }

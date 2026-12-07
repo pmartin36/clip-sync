@@ -11,11 +11,13 @@ import dev.clipsync.testing.TestAppGraph
 import dev.clipsync.testing.TestStores
 import dev.clipsync.app.AppGraphs
 import dev.clipsync.ui.format.Formatters
+import java.io.File
 import java.time.ZoneOffset
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -41,8 +43,38 @@ class FirstRunTest {
     private suspend fun answerAll(f: FirstRun) { f.mediaAnswered(); f.notificationsAnswered() }
     private suspend fun withAddress() = stores.settingsRepository.setAddresses(listOf(Address("home", "10.0.0.2")))
 
-    @Test fun mediaRequestIsVideoAndImagesTogether() =
-        assertArrayEquals(arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_IMAGES), FirstRun.MEDIA)
+    private val videoImages = arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_IMAGES)
+    private val legacy = arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+
+    @Test fun mediaRequestSdk31IsLegacyStorage() = assertArrayEquals(legacy, FirstRun.mediaRequest(31))
+
+    @Test fun mediaRequestSdk32IsLegacyStorage() = assertArrayEquals(legacy, FirstRun.mediaRequest(32))
+
+    @Test fun mediaRequestSdk33IsVideoAndImages() = assertArrayEquals(videoImages, FirstRun.mediaRequest(33))
+
+    @Test fun mediaRequestSdk36IsVideoAndImages() = assertArrayEquals(videoImages, FirstRun.mediaRequest(36))
+
+    private fun step(sdk: Int = 36, vararg rationale: String) = FirstRun.allowAll({ it in rationale }, sdk)
+
+    @Test fun allowAllWithoutRationaleOpensAppDetails() = assertEquals(AllowAllStep.OPEN_APP_DETAILS, step())
+
+    @Test fun allowAllVideoRationaleRequests() =
+        assertEquals(AllowAllStep.REQUEST_MEDIA, step(36, Manifest.permission.READ_MEDIA_VIDEO))
+
+    @Test fun allowAllImagesRationaleRequests() =
+        assertEquals(AllowAllStep.REQUEST_MEDIA, step(36, Manifest.permission.READ_MEDIA_IMAGES))
+
+    @Test fun allowAllBothRationaleRequests() =
+        assertEquals(AllowAllStep.REQUEST_MEDIA, step(36, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_IMAGES))
+
+    @Test fun allowAllUnrelatedRationaleOpensAppDetails() =
+        assertEquals(AllowAllStep.OPEN_APP_DETAILS, step(36, Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.READ_EXTERNAL_STORAGE))
+
+    @Test fun allowAllLegacyRationaleRequestsAtSdk32() =
+        assertEquals(AllowAllStep.REQUEST_MEDIA, step(32, Manifest.permission.READ_EXTERNAL_STORAGE))
+
+    @Test fun allowAllLegacyRationaleIgnoredAtSdk33() =
+        assertEquals(AllowAllStep.OPEN_APP_DETAILS, step(33, Manifest.permission.READ_EXTERNAL_STORAGE))
 
     @Test fun nothingGrantedNothingAskedAsksMedia() = runTest { assertEquals(FirstRunStep.REQUEST_MEDIA, firstRun().next(none)) }
 
@@ -145,6 +177,44 @@ class FirstRunTest {
     @Test fun readReflectsFullMedia() {
         shadowOf(app as android.app.Application).grantPermissions(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_IMAGES)
         assertTrue(Grants.read(app).fullMedia)
+    }
+
+    private fun grantApp(vararg p: String) = shadowOf(app as android.app.Application).grantPermissions(*p)
+
+    @Test fun legacyStorageIsFullMediaAtSdk31() {
+        grantApp(Manifest.permission.READ_EXTERNAL_STORAGE)
+        assertTrue(Grants.read(app, 31).fullMedia)
+    }
+
+    @Test fun legacyStorageIsFullMediaAtSdk32() {
+        grantApp(Manifest.permission.READ_EXTERNAL_STORAGE)
+        assertTrue(Grants.read(app, 32).fullMedia)
+    }
+
+    @Test fun nothingGrantedIsNotFullMediaAtSdk31() = assertFalse(Grants.read(app, 31).fullMedia)
+
+    @Test fun nothingGrantedIsNotFullMediaAtSdk32() = assertFalse(Grants.read(app, 32).fullMedia)
+
+    @Test fun legacyStorageAloneIsNotFullMediaAtSdk33() {
+        grantApp(Manifest.permission.READ_EXTERNAL_STORAGE)
+        assertFalse(Grants.read(app, 33).fullMedia)
+    }
+
+    @Test fun legacyStorageAloneIsNotFullMediaAtSdk36() {
+        grantApp(Manifest.permission.READ_EXTERNAL_STORAGE)
+        assertFalse(Grants.read(app, 36).fullMedia)
+    }
+
+    @Test fun videoAndImagesAreFullMediaAtSdk33() {
+        grantApp(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_IMAGES)
+        assertTrue(Grants.read(app, 33).fullMedia)
+    }
+
+    @Test fun specNamesLegacyStorageAndAppSettingsFallback() {
+        val section = File("../docs/spec.md").readText().substringAfter("## Permissions and first run").substringBefore("\n## ")
+        assertTrue(section.contains("READ_EXTERNAL_STORAGE"))
+        assertTrue(section.contains("maxSdkVersion 32"))
+        assertTrue(section.contains("app info") || section.contains("system settings"))
     }
 
     @Test fun readReflectsNotifications() {

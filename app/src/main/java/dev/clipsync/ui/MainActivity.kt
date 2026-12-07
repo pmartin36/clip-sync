@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +17,7 @@ import dev.clipsync.commands.CommandsGraph
 import dev.clipsync.platform.Thumbnails
 import dev.clipsync.ui.theme.ClipSyncTheme
 import kotlinx.coroutines.launch
+import dev.clipsync.ui.theme.SystemBars
 
 class MainActivity : ComponentActivity() {
     private lateinit var controller: MainController
@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        SystemBars.install(this)
         super.onCreate(savedInstanceState)
         controller = MainController.from(AppGraphs.get(this), CommandsGraph.commands(this))
         firstRun = FirstRunGraph.firstRun(this)
@@ -92,12 +92,17 @@ class MainActivity : ComponentActivity() {
 
     internal fun onBannerAction(action: BannerAction) {
         when (action) {
-            BannerAction.ALLOW_ALL -> {
-                requesting = true
-                mediaRequest.launch(FirstRun.MEDIA)
+            BannerAction.ALLOW_ALL -> when (FirstRun.allowAll({ shouldShowRequestPermissionRationale(it) })) {
+                AllowAllStep.REQUEST_MEDIA -> requestMedia()
+                AllowAllStep.OPEN_APP_DETAILS -> open(ScreenIntents.appDetails(this))
             }
             BannerAction.OPEN_SETTINGS -> open(ScreenIntents.appDetails(this))
         }
+    }
+
+    private fun requestMedia() {
+        requesting = true
+        mediaRequest.launch(FirstRun.mediaRequest())
     }
 
     private fun refreshBanner() {
@@ -106,10 +111,7 @@ class MainActivity : ComponentActivity() {
 
     private suspend fun advanceFirstRun() {
         when (firstRun.next(Grants.read(this))) {
-            FirstRunStep.REQUEST_MEDIA -> {
-                requesting = true
-                mediaRequest.launch(FirstRun.MEDIA)
-            }
+            FirstRunStep.REQUEST_MEDIA -> requestMedia()
             FirstRunStep.REQUEST_NOTIFICATIONS -> {
                 requesting = true
                 notificationRequest.launch(FirstRun.NOTIFICATIONS)

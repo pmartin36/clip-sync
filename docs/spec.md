@@ -204,9 +204,10 @@ As in `Settings.dc.html`, dark palette, with a Back button in the app bar:
 
 ## Permissions and first run
 
-- Manifest (the app's own declarations; WorkManager's library manifest adds its own entries): INTERNET, ACCESS_NETWORK_STATE, READ_MEDIA_VIDEO, READ_MEDIA_IMAGES, READ_MEDIA_VISUAL_USER_SELECTED, POST_NOTIFICATIONS, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS. No FOREGROUND_SERVICE permissions and no service components of the app's own.
+- Manifest (the app's own declarations; WorkManager's library manifest adds its own entries): INTERNET, ACCESS_NETWORK_STATE, READ_MEDIA_VIDEO, READ_MEDIA_IMAGES, READ_MEDIA_VISUAL_USER_SELECTED, READ_EXTERNAL_STORAGE (maxSdkVersion 32), POST_NOTIFICATIONS, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS. No FOREGROUND_SERVICE permissions and no service components of the app's own.
 - First launch with no addresses configured opens Settings.
-- If media access is partial (Android 14+ "selected photos"), show a banner explaining that full access is needed for automatic tagging, with a button to re-request it.
+- The first-run media request is READ_EXTERNAL_STORAGE on Android 12 and 12L (API 31 and 32) and READ_MEDIA_VIDEO plus READ_MEDIA_IMAGES on API 33 and later. On API 31 and 32, READ_EXTERNAL_STORAGE granted counts as full media access.
+- If media access is partial (Android 14+ "selected photos"), show a banner explaining that full access is needed for automatic tagging, with an "Allow all" button. It re-requests when either media permission shows a permission rationale, and otherwise opens the app's system settings (app info).
 
 ## Verification
 

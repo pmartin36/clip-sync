@@ -28,12 +28,14 @@ import kotlinx.coroutines.flow.first
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 
@@ -186,12 +188,98 @@ class MainActivityTest {
         assertEquals(ColorToken.WARNING, a.mediaBanner!!.color)
     }
 
-    @Test fun allowAllRequestsMediaAgain() {
+    private fun rationale(vararg p: String) =
+        p.forEach { shadowOf(context.packageManager).setShouldShowRequestPermissionRationale(it, true) }
+
+    private val videoImages = listOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_IMAGES)
+
+    private fun partialLaunch(): MainActivity {
         seed(media = true, notifications = true, address = true)
         grant(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
-        val a = launch(); settle(a)
+        return launch().also { settle(it) }
+    }
+
+    @Test fun allowAllWithVideoRationaleRequestsMediaAgain() {
+        rationale(Manifest.permission.READ_MEDIA_VIDEO)
+        val a = partialLaunch()
         a.onBannerAction(BannerAction.ALLOW_ALL)
-        assertEquals(listOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_IMAGES), requested(a))
+        assertEquals(videoImages, requested(a))
+        assertNotEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf(a).peekNextStartedActivity()?.action)
+    }
+
+    @Test fun allowAllWithImagesRationaleRequestsMediaAgain() {
+        rationale(Manifest.permission.READ_MEDIA_IMAGES)
+        val a = partialLaunch()
+        a.onBannerAction(BannerAction.ALLOW_ALL)
+        assertEquals(videoImages, requested(a))
+        assertNotEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, shadowOf(a).peekNextStartedActivity()?.action)
+    }
+
+    @Test fun allowAllWithoutRationaleOpensAppDetails() {
+        val a = partialLaunch()
+        a.onBannerAction(BannerAction.ALLOW_ALL)
+        assertNull(requested(a))
+        val i = shadowOf(a).nextStartedActivity
+        assertEquals(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, i.action)
+        assertEquals(Uri.parse("package:dev.clipsync"), i.data)
+    }
+
+    private val legacy = listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    private val deniedText = "Media access is needed to tag clips."
+
+    @Config(sdk = [31]) @Test fun sdk31RequestsLegacyStorageFirst() {
+        val a = launch(); settle(a)
+        assertEquals(legacy, requested(a))
+    }
+
+    @Config(sdk = [32]) @Test fun sdk32RequestsLegacyStorageFirst() {
+        val a = launch(); settle(a)
+        assertEquals(legacy, requested(a))
+    }
+
+    @Config(sdk = [31]) @Test fun sdk31LegacyGrantHasNoBanner() {
+        seed(media = true, notifications = true, address = true)
+        grant(Manifest.permission.READ_EXTERNAL_STORAGE)
+        val a = launch(); settle(a)
+        assertNull(a.mediaBanner)
+    }
+
+    @Config(sdk = [32]) @Test fun sdk32LegacyGrantHasNoBanner() {
+        seed(media = true, notifications = true, address = true)
+        grant(Manifest.permission.READ_EXTERNAL_STORAGE)
+        val a = launch(); settle(a)
+        assertNull(a.mediaBanner)
+    }
+
+    @Config(sdk = [31]) @Test fun sdk31WithoutLegacyGrantShowsDeniedBanner() {
+        seed(media = true, notifications = true, address = true)
+        val a = launch(); settle(a)
+        assertEquals(deniedText, a.mediaBanner!!.text)
+    }
+
+    @Config(sdk = [32]) @Test fun sdk32WithoutLegacyGrantShowsDeniedBanner() {
+        seed(media = true, notifications = true, address = true)
+        val a = launch(); settle(a)
+        assertEquals(deniedText, a.mediaBanner!!.text)
+    }
+
+    @Config(sdk = [33]) @Test fun sdk33RequestsVideoAndImages() {
+        val a = launch(); settle(a)
+        assertEquals(videoImages, requested(a))
+    }
+
+    @Config(sdk = [33]) @Test fun sdk33LegacyGrantAloneShowsDeniedBanner() {
+        seed(media = true, notifications = true, address = true)
+        grant(Manifest.permission.READ_EXTERNAL_STORAGE)
+        val a = launch(); settle(a)
+        assertEquals(deniedText, a.mediaBanner!!.text)
+    }
+
+    @Test fun sdk36LegacyGrantAloneShowsDeniedBanner() {
+        seed(media = true, notifications = true, address = true)
+        grant(Manifest.permission.READ_EXTERNAL_STORAGE)
+        val a = launch(); settle(a)
+        assertEquals(deniedText, a.mediaBanner!!.text)
     }
 
     @Test fun deniedBannerIsWarning() {

@@ -41,9 +41,16 @@ class ManifestTest {
     fun permissionsAreExactlyTheSpecSet() {
         val expected = listOf(
             "INTERNET", "ACCESS_NETWORK_STATE", "READ_MEDIA_VIDEO", "READ_MEDIA_IMAGES",
-            "READ_MEDIA_VISUAL_USER_SELECTED", "POST_NOTIFICATIONS", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+            "READ_MEDIA_VISUAL_USER_SELECTED", "READ_EXTERNAL_STORAGE", "POST_NOTIFICATIONS",
+            "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
         ).map { "android.permission.$it" }.toSet()
         assertEquals(expected, main.all("uses-permission").map { it.attr("name") }.toSet())
+    }
+
+    @Test
+    fun legacyStoragePermissionIsCappedAtSdk32() {
+        val p = main.all("uses-permission").single { it.attr("name") == "android.permission.READ_EXTERNAL_STORAGE" }
+        assertEquals("32", p.attr("maxSdkVersion"))
     }
 
     @Test

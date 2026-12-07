@@ -4,7 +4,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
@@ -16,13 +15,14 @@ import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import dev.clipsync.ui.theme.SystemBars
 
 class GalleryActivity : ComponentActivity() {
     internal lateinit var controller: GalleryController
     private val adding = AtomicBoolean(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        SystemBars.install(this)
         super.onCreate(savedInstanceState)
         onBackPressedDispatcher.addCallback(this) { finish() }
         controller = GalleryController.from(AppGraphs.get(this))
