@@ -137,4 +137,10 @@ class StatusCopy(private val formatters: Formatters) {
             ItemState.FAILED -> StatusText("Failed · tap to retry", ColorToken.DANGER)
         }
     }
+
+    fun notReachable(lastListedMillis: Long?): StatusText = StatusText(
+        if (lastListedMillis == null) "Editing machine not reachable"
+        else "Editing machine not reachable · last listed ${formatters.relative(lastListedMillis)}",
+        ColorToken.WARNING,
+    )
 }

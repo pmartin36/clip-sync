@@ -1,0 +1,256 @@
+package dev.clipsync.ui
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.clipsync.R
+import dev.clipsync.platform.Thumbnails
+import dev.clipsync.ui.theme.Palette
+import dev.clipsync.ui.theme.TokenColors
+
+private val HighlightFill = Color(0xFF1A1E24)
+private val TrackColor = Color(0xFF33383F)
+private val FileTileBorder = Color(0xFF2C3036)
+private val ChipScrim = Color(0x99000000)
+private const val PILL_ALPHA = 0.16f
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MainScreen(
+    state: MainState,
+    thumbnails: Thumbnails,
+    onSettings: () -> Unit,
+    onPlay: () -> Unit,
+    onStop: () -> Unit,
+    onProject: () -> Unit,
+    onSync: () -> Unit,
+    onRefresh: () -> Unit,
+    onRowTap: (LibraryRow) -> Unit,
+    onAction: (LibraryRow, RowAction) -> Unit,
+    onConfirmDelete: () -> Unit,
+    onCancelDelete: () -> Unit,
+    onAddClips: () -> Unit,
+    banner: MediaBanner?,
+    onBannerAction: (BannerAction) -> Unit,
+) {
+    Box(Modifier.fillMaxSize().background(Palette.Background).systemBarsPadding()) {
+        PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
+                item { AppBar(onSettings) }
+                banner?.let { item { MediaBannerView(it, onBannerAction) } }
+                item { ModeCard(state, onPlay, onStop, onProject, onSync) }
+                item { LibraryHeaderRow(state.library) }
+                state.library.note?.let { note ->
+                    item {
+                        Text(note.text, color = TokenColors.color(note.color), fontSize = 13.sp,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                    }
+                }
+                state.library.groups.forEach { group ->
+                    item {
+                        Text(group.label.uppercase(), color = Palette.Muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp))
+                    }
+                    items(group.items) { row -> LibraryRowView(row, thumbnails, onRowTap, onAction) }
+                }
+            }
+        }
+        ExtendedFloatingActionButton(
+            onClick = onAddClips,
+            containerColor = Palette.Accent,
+            contentColor = Palette.OnAccent,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 24.dp),
+        ) {
+            Icon(painterResource(R.drawable.ic_main_add), null, tint = Palette.OnAccent, modifier = Modifier.size(20.dp))
+            Text(MainCopy.ADD_CLIPS, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
+        }
+    }
+    state.deletePrompt?.let { prompt ->
+        AlertDialog(
+            onDismissRequest = onCancelDelete,
+            text = { Text(prompt.text) },
+            confirmButton = { TextButton(onClick = onConfirmDelete) { Text(MainCopy.DELETE) } },
+            dismissButton = { TextButton(onClick = onCancelDelete) { Text(MainCopy.CANCEL) } },
+        )
+    }
+}
+
+@Composable
+private fun MediaBannerView(banner: MediaBanner, onBannerAction: (BannerAction) -> Unit) {
+    val c = TokenColors.color(banner.color)
+    Surface(
+        color = Palette.Surface,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_main_warning), MainCopy.MEDIA_WARNING, tint = c, modifier = Modifier.size(20.dp))
+            Text(banner.text, color = c, fontSize = 13.sp, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+            TextButton(onClick = { onBannerAction(banner.action) }) {
+                Text(banner.actionLabel, color = c, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppBar(onSettings: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(MainCopy.TITLE, color = Palette.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
+            Icon(painterResource(R.drawable.ic_picker_settings), MainCopy.SETTINGS, tint = Palette.Text)
+        }
+    }
+}
+
+@Composable
+private fun ModeCard(state: MainState, onPlay: () -> Unit, onStop: () -> Unit, onProject: () -> Unit, onSync: () -> Unit) {
+    Surface(
+        color = Palette.Surface,
+        shape = RoundedCornerShape(28.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                val on = state.modeOn
+                IconButton(
+                    onClick = if (on) onStop else onPlay,
+                    modifier = Modifier.size(64.dp).clip(CircleShape).background(if (on) Palette.Record else Palette.Accent),
+                ) {
+                    Icon(
+                        painterResource(if (on) R.drawable.ic_widget_stop else R.drawable.ic_widget_play),
+                        if (on) MainCopy.STOP_MODE else MainCopy.START_MODE,
+                        tint = if (on) Color.White else Palette.OnAccent,
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Row(Modifier.clickable(onClick = onProject), verticalAlignment = Alignment.CenterVertically) {
+                        Text(state.projectLabel, color = Palette.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Icon(painterResource(R.drawable.ic_widget_chevron), null, tint = Palette.Muted)
+                    }
+                    Text(state.statusLine.text, color = TokenColors.color(state.statusLine.color), fontSize = 13.sp)
+                }
+                if (state.showSync) TextButton(onClick = onSync) { Text(MainCopy.SYNC) }
+            }
+            val pillColor = TokenColors.color(state.pill.color)
+            Row(
+                Modifier.height(22.dp).clip(RoundedCornerShape(11.dp)).background(pillColor.copy(alpha = PILL_ALPHA)).padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(pillColor))
+                Text(state.pill.text, color = pillColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryHeaderRow(library: Library) {
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(MainCopy.IN_THIS_PROJECT, color = Palette.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        library.header?.let { Text(it.text, color = Palette.Muted, fontSize = 13.sp) }
+    }
+}
+
+@Composable
+private fun LibraryRowView(row: LibraryRow, thumbnails: Thumbnails, onTap: (LibraryRow) -> Unit, onAction: (LibraryRow, RowAction) -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 76.dp).clip(RoundedCornerShape(16.dp))
+            .background(if (row.highlighted) HighlightFill else Color.Transparent)
+            .clickable { onTap(row) }.padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Thumb(row, thumbnails)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(row.name, color = Palette.Text, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(row.meta, color = Palette.Muted, fontSize = 12.sp)
+            Text(row.label.text, color = TokenColors.color(row.label.color), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            row.progressPercent?.let {
+                LinearProgressIndicator(progress = { it / 100f }, color = Palette.Accent, trackColor = TrackColor,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+            }
+        }
+        Box {
+            IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(44.dp)) {
+                Icon(painterResource(R.drawable.ic_main_more), MainCopy.moreActions(row.name), tint = Palette.Muted)
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                row.actions.forEach { action ->
+                    DropdownMenuItem(text = { Text(MainCopy.label(action)) }, onClick = { menuOpen = false; onAction(row, action) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Thumb(row: LibraryRow, thumbnails: Thumbnails) {
+    val shape = RoundedCornerShape(10.dp)
+    if (row.remoteOnly || row.contentUri == null) {
+        Surface(color = Palette.Surface, shape = shape, border = BorderStroke(1.dp, FileTileBorder), modifier = Modifier.size(width = 80.dp, height = 56.dp)) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_main_file), null, tint = Palette.Muted)
+            }
+        }
+        return
+    }
+    val bitmap by produceState<Bitmap?>(null, row.contentUri) { value = thumbnails.load(row.contentUri) }
+    Box(Modifier.size(width = 80.dp, height = 56.dp).clip(shape).background(Palette.Surface)) {
+        bitmap?.let { Image(it.asImageBitmap(), null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+        row.duration?.let {
+            Text(it, color = Palette.Text, fontSize = 11.sp, modifier = Modifier.align(Alignment.BottomEnd).padding(4.dp)
+                .clip(RoundedCornerShape(4.dp)).background(ChipScrim).padding(horizontal = 4.dp))
+        }
+    }
+}

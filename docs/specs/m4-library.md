@@ -1,6 +1,6 @@
 # Clip Sync milestone 4: main screen, gallery and first run
 
-Milestone 4 of 5 of `docs/spec.md`. It adds the main screen, the gallery (Add clips), the first-run and permission flow, and fixes the upload queue so one failing clip never holds back the others. Every device check in this milestone runs on the Android emulator. Milestone 5 (`docs/specs/m5-device.md`) holds the checks that need the real phone.
+Milestone 4 of 5 of `docs/spec.md`. It adds the main screen, the gallery (Add clips), the first-run and permission flow, and fixes the upload queue so one failing clip never holds back the others. Every device check in this milestone runs on the Android emulator. Milestone 5 (`docs/specs/m5-device.md`) holds the recording and standby checks, also on the emulator.
 
 Milestones 1 to 3 are built and committed. This milestone uses their classes as they are: `AppGraph`/`AppGraphs`, `Commands`/`CommandsGraph`, `StatusRepository` (`view: Flow<StatusView>`), `StatusCopy`, `Formatters`, `DayGrouping`, `Thumbnails`, `TokenColors`, `ScreenIntents`, `RemoteOps` (`listFiles`, `deleteFile`), `Untag`, `ManualAdd`, `MediaSource`, `ProjectPickerContent`/`PickerState`/`PickerController`, `SettingsRepository`, `TaggedItemDao`, `ExclusionDao`, `ProjectCacheDao`, `UploadEngine`, the debug `DebugStateReceiver`, and the existing stubs `ui/MainActivity.kt` and `gallery/GalleryActivity.kt` with their manifest entries. Changing milestone 1 to 3 code is allowed only where a task below says so.
 

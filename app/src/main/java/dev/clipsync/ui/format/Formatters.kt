@@ -53,6 +53,8 @@ class Formatters(private val clock: Clock, val zone: ZoneId) {
 
     fun projectCount(n: Int): String = if (n == 1) "1 project" else "$n projects"
 
+    fun fileCount(n: Int): String = if (n == 1) "1 file" else "$n files"
+
     fun latency(ms: Long): String = "$ms ms"
 
     fun relative(millis: Long): String {

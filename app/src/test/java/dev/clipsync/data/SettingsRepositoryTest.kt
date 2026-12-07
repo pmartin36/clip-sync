@@ -116,4 +116,34 @@ class SettingsRepositoryTest {
         assertEquals(14_400_000L, AutoOffDelay.HOUR_4.millis)
         assertNull(AutoOffDelay.NEVER.millis)
     }
+
+    @Test fun firstRunAnswersDefaultToFalse() = runTest { assertEquals(FirstRunAnswers(false, false), repo.firstRunAnswers.first()) }
+
+    @Test fun mediaAnsweredRoundTripsAlone() = runTest {
+        repo.setMediaAnswered()
+        assertEquals(FirstRunAnswers(media = true, notifications = false), repo.firstRunAnswers.first())
+    }
+
+    @Test fun notificationsAnsweredRoundTripsAlone() = runTest {
+        repo.setNotificationsAnswered()
+        assertEquals(FirstRunAnswers(media = false, notifications = true), repo.firstRunAnswers.first())
+    }
+
+    @Test fun firstRunAnswersSurviveReopen() = runTest {
+        repo.setMediaAnswered(); repo.setNotificationsAnswered()
+        stores.reopenSettingsStore()
+        assertEquals(FirstRunAnswers(true, true), repo.firstRunAnswers.first())
+    }
+
+    @Test fun firstRunAnswersUseStableKeys() = runTest {
+        repo.setMediaAnswered(); repo.setNotificationsAnswered()
+        val prefs = stores.settingsStore.data.first()
+        assertEquals(true, prefs[booleanPreferencesKey("firstRun.mediaAnswered")])
+        assertEquals(true, prefs[booleanPreferencesKey("firstRun.notificationsAnswered")])
+    }
+
+    @Test fun firstRunAnswersLeaveSettingsAtDefaults() = runTest {
+        repo.setMediaAnswered(); repo.setNotificationsAnswered()
+        assertEquals(Settings(), repo.current())
+    }
 }

@@ -1,13 +1,137 @@
 package dev.clipsync.ui
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import dev.clipsync.app.AppGraphs
+import dev.clipsync.commands.CommandsGraph
+import dev.clipsync.platform.Thumbnails
 import dev.clipsync.ui.theme.ClipSyncTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private lateinit var controller: MainController
+    private lateinit var firstRun: FirstRun
+    private var banner by mutableStateOf<MediaBanner?>(null)
+    private var requesting = false
+
+    private val mediaRequest = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        lifecycleScope.launch {
+            requesting = false
+            firstRun.mediaAnswered()
+            refreshBanner()
+            advanceFirstRun()
+        }
+    }
+
+    private val notificationRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        lifecycleScope.launch {
+            requesting = false
+            firstRun.notificationsAnswered()
+            advanceFirstRun()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { ClipSyncTheme { } }
+        controller = MainController.from(AppGraphs.get(this), CommandsGraph.commands(this))
+        firstRun = FirstRunGraph.firstRun(this)
+        requesting = savedInstanceState?.getBoolean(KEY_REQUESTING) ?: false
+        if (!requesting) lifecycleScope.launch { advanceFirstRun() }
+        val thumbnails = Thumbnails.forResolver(contentResolver)
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { controller.watchDone() } }
+        setContent {
+            ClipSyncTheme {
+                val state by controller.state.collectAsState(initial = null)
+                state?.let {
+                    MainScreen(
+                        state = it,
+                        thumbnails = thumbnails,
+                        onSettings = ::openSettings,
+                        onPlay = ::play,
+                        onStop = { lifecycleScope.launch { controller.stop() } },
+                        onProject = ::openPicker,
+                        onSync = { lifecycleScope.launch { controller.sync() } },
+                        onRefresh = { lifecycleScope.launch { controller.pullRefresh() } },
+                        onRowTap = { row -> lifecycleScope.launch { controller.tapRow(row) } },
+                        onAction = { row, action -> lifecycleScope.launch { controller.onAction(row, action) } },
+                        onConfirmDelete = { lifecycleScope.launch { controller.confirmDelete() } },
+                        onCancelDelete = controller::cancelDelete,
+                        onAddClips = ::openGallery,
+                        banner = banner,
+                        onBannerAction = ::onBannerAction,
+                    )
+                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshBanner()
+        lifecycleScope.launch { controller.refresh() }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_REQUESTING, requesting)
+    }
+
+    internal val mediaBanner: MediaBanner? get() = banner
+
+    internal fun onBannerAction(action: BannerAction) {
+        when (action) {
+            BannerAction.ALLOW_ALL -> {
+                requesting = true
+                mediaRequest.launch(FirstRun.MEDIA)
+            }
+            BannerAction.OPEN_SETTINGS -> open(ScreenIntents.appDetails(this))
+        }
+    }
+
+    private fun refreshBanner() {
+        banner = firstRun.banner(Grants.read(this))
+    }
+
+    private suspend fun advanceFirstRun() {
+        when (firstRun.next(Grants.read(this))) {
+            FirstRunStep.REQUEST_MEDIA -> {
+                requesting = true
+                mediaRequest.launch(FirstRun.MEDIA)
+            }
+            FirstRunStep.REQUEST_NOTIFICATIONS -> {
+                requesting = true
+                notificationRequest.launch(FirstRun.NOTIFICATIONS)
+            }
+            FirstRunStep.OPEN_SETTINGS -> openSettings()
+            FirstRunStep.NONE -> Unit
+        }
+    }
+
+    internal fun openSettings() = open(ScreenIntents.settings(this))
+
+    internal fun openPicker() = open(ScreenIntents.picker(this))
+
+    internal fun openGallery() = open(ScreenIntents.gallery(this))
+
+    internal fun play() {
+        lifecycleScope.launch { if (controller.play() == MainNav.PICKER) openPicker() }
+    }
+
+    private fun open(intent: Intent) = startActivity(intent.apply { removeFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })
+
+    private companion object {
+        const val KEY_REQUESTING = "firstRun.requesting"
     }
 }

@@ -60,6 +60,9 @@ class FormattersTest {
 
     @Test fun projectCountOne() = assertEquals("1 project", f.projectCount(1))
     @Test fun projectCountMany() = assertEquals("7 projects", f.projectCount(7))
+    @Test fun fileCountOne() = assertEquals("1 file", f.fileCount(1))
+    @Test fun fileCountMany() = assertEquals("3 files", f.fileCount(3))
+    @Test fun fileCountZero() = assertEquals("0 files", f.fileCount(0))
     @Test fun projectCountZero() = assertEquals("0 projects", f.projectCount(0))
     @Test fun latency14() = assertEquals("14 ms", f.latency(14))
 

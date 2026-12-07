@@ -1,0 +1,113 @@
+package dev.clipsync.ui
+
+import dev.clipsync.data.Settings
+import dev.clipsync.data.db.ItemState
+import dev.clipsync.data.db.TaggedItem
+import dev.clipsync.sftp.RemoteFile
+import dev.clipsync.sftp.RemoteResult
+import dev.clipsync.status.StatusCopy
+import dev.clipsync.status.StatusText
+import dev.clipsync.status.StatusView
+import dev.clipsync.sftp.RemotePaths
+import dev.clipsync.tagging.TagRule
+import dev.clipsync.ui.format.DayGroup
+import dev.clipsync.ui.format.DayGrouping
+import dev.clipsync.ui.format.Formatters
+
+enum class RowAction { UNTAG, RETRY, DELETE_REMOTE }
+
+data class LibraryRow(
+    val itemId: Long?,
+    val name: String,
+    val meta: String,
+    val contentUri: String?,
+    val duration: String?,
+    val label: StatusText,
+    val progressPercent: Int?,
+    val highlighted: Boolean,
+    val hasRemoteFile: Boolean,
+    val remoteOnly: Boolean,
+    val tapRetries: Boolean,
+    val actions: List<RowAction>,
+    val millis: Long,
+)
+
+data class LibraryHeader(val text: String, val fileCount: Int, val totalBytes: Long)
+
+data class Library(val header: LibraryHeader?, val groups: List<DayGroup<LibraryRow>>, val note: StatusText?)
+
+class LibraryModel(private val formatters: Formatters, val statusCopy: StatusCopy) {
+    private val grouping = DayGrouping(formatters)
+
+    /** The only place local items and the remote listing are merged. */
+    fun build(
+        items: List<TaggedItem>,
+        listing: RemoteResult<List<RemoteFile>>?,
+        lastListedMillis: Long?,
+        view: StatusView,
+        settings: Settings,
+    ): Library {
+        val project = view.snapshot.project ?: return Library(null, emptyList(), null)
+        val locals = items.filter { it.project == project }
+        val remote = (listing as? RemoteResult.Ok)?.value?.filterNot { RemotePaths.isPart(it.name) }
+        val note = when (listing) {
+            RemoteResult.NoRoute, RemoteResult.HostKeyChanged, is RemoteResult.Failed -> statusCopy.notReachable(lastListedMillis)
+            else -> null
+        }
+        val remoteByName = remote.orEmpty().associateBy { it.name }
+        val matched = mutableSetOf<String>()
+        var total = 0L
+
+        val localRows = locals.map { item ->
+            val current = view.snapshot.currentUpload?.takeIf { it.itemId == item.id }
+            val progress = if (current != null) view.progress else null
+            val localSize = maxOf(item.sizeBytes, item.bytesUploaded, progress?.totalBytes ?: 0L)
+            val match = remoteByName[item.displayName]?.takeIf { it.size == item.sizeBytes || it.size == localSize }
+            if (match != null) matched += match.name
+            total += localSize
+            val uploading = item.state == ItemState.UPLOADING
+            val failed = item.state == ItemState.FAILED
+            LibraryRow(
+                itemId = item.id,
+                name = item.displayName,
+                meta = "${formatters.size(localSize)} · ${formatters.time(item.dateAddedMillis)}",
+                contentUri = item.contentUri,
+                duration = if (TagRule.isVideo(item.mimeType) && item.durationMs != null) formatters.duration(item.durationMs) else null,
+                label = statusCopy.rowLabel(item.state, progress, current?.route, remoteOnly = false),
+                progressPercent = if (uploading) (progress?.percent ?: 0) else null,
+                highlighted = uploading,
+                hasRemoteFile = match != null,
+                remoteOnly = false,
+                tapRetries = failed,
+                actions = buildList {
+                    add(RowAction.UNTAG)
+                    if (failed) add(RowAction.RETRY)
+                    if (match != null) add(RowAction.DELETE_REMOTE)
+                },
+                millis = item.dateAddedMillis,
+            )
+        }
+        val remoteRows = remote.orEmpty().filter { it.name !in matched }.map { file ->
+            total += file.size
+            LibraryRow(
+                itemId = null,
+                name = file.name,
+                meta = formatters.size(file.size),
+                contentUri = null,
+                duration = null,
+                label = statusCopy.rowLabel(ItemState.DONE, null, null, remoteOnly = true),
+                progressPercent = null,
+                highlighted = false,
+                hasRemoteFile = true,
+                remoteOnly = true,
+                tapRetries = false,
+                actions = listOf(RowAction.DELETE_REMOTE),
+                millis = file.mtime,
+            )
+        }
+        val rows = localRows + remoteRows
+        val path = RemotePaths.display(settings.projectsFolder, project)
+        val header = LibraryHeader("$path · ${formatters.fileCount(rows.size)} · ${formatters.size(total)}", rows.size, total)
+        return Library(header, grouping.group(rows) { it.millis }, note)
+    }
+}

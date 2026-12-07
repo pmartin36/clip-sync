@@ -27,6 +27,12 @@ class StatusCopyTest {
 
     private fun line(v: StatusView, text: String, color: ColorToken) = assertEquals(StatusText(text, color), copy.statusLine(v))
 
+    @Test fun notReachableNever() = assertEquals(StatusText("Editing machine not reachable", WARNING), copy.notReachable(null))
+    @Test fun notReachableLastListed() = assertEquals(
+        StatusText("Editing machine not reachable · last listed 5 min ago", WARNING),
+        StatusCopy(Formatters(FakeClock(10 * 60_000L), zone)).notReachable(5 * 60_000L),
+    )
+
     @Test fun hostKeyChangedText() = assertEquals(StatusText("Host key changed", DANGER), copy.hostKeyChanged())
 
     @Test fun ruleHostKey() = line(view(on = true, blocked = HOST_KEY_CHANGED, n = 2, m = 3, upload = up, pct = 5), "Uploads stopped · host key changed", DANGER)

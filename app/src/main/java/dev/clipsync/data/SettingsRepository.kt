@@ -25,6 +25,11 @@ private val CURRENT_PROJECT = stringPreferencesKey("currentProject")
 private val TRUSTED_HOST_KEY_FINGERPRINT = stringPreferencesKey("trustedHostKeyFingerprint")
 private val UPLOAD_NOW_ACTIVE = booleanPreferencesKey("uploadNowActive")
 
+private val MEDIA_ANSWERED = booleanPreferencesKey("firstRun.mediaAnswered")
+private val NOTIFICATIONS_ANSWERED = booleanPreferencesKey("firstRun.notificationsAnswered")
+
+data class FirstRunAnswers(val media: Boolean = false, val notifications: Boolean = false)
+
 private fun addressLabel(i: Int) = stringPreferencesKey("addresses.$i.label")
 private fun addressHost(i: Int) = stringPreferencesKey("addresses.$i.host")
 
@@ -32,8 +37,12 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     val settings: Flow<Settings> get() = store.data.map(::toSettings)
     val currentProject: Flow<ProjectName?> get() = settings.map { it.currentProject }.distinctUntilChanged()
 
+    val firstRunAnswers: Flow<FirstRunAnswers> get() = store.data.map { FirstRunAnswers(it[MEDIA_ANSWERED] ?: false, it[NOTIFICATIONS_ANSWERED] ?: false) }
+
     suspend fun current(): Settings = settings.first()
 
+    suspend fun setMediaAnswered() = write { it[MEDIA_ANSWERED] = true }
+    suspend fun setNotificationsAnswered() = write { it[NOTIFICATIONS_ANSWERED] = true }
     suspend fun setUsername(value: String) = write { it[USERNAME] = value }
     suspend fun setProjectsFolder(value: String) = write { it[PROJECTS_FOLDER] = value }
     suspend fun setPort(value: Int) = write { it[PORT] = value }

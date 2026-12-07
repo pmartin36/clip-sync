@@ -31,3 +31,10 @@ Untag deletes the remote `.part` of a non-DONE item best-effort after the local 
 - OWNER: unassigned
 - OBSERVATION: the widget host-key button (app/src/main/java/dev/clipsync/widget/WidgetTaps.kt:52), notification OPEN_SETTINGS (app/src/main/java/dev/clipsync/notify/StatusNotification.kt:51) and widget reconfigure (app/src/main/java/dev/clipsync/widget/WidgetConfigureActivity.kt:15) start `ScreenIntents.settings` with `FLAG_ACTIVITY_NEW_TASK` (app/src/main/java/dev/clipsync/ui/ScreenIntents.kt:12-13). SettingsActivity shares the package affinity with MainActivity (AndroidManifest.xml:27-29), so with a MainActivity task present Settings lands on top of it and Back from Settings shows the main screen instead of the home screen. Measured for the identical intent from the picker gear before b2-t2 changed that call site; not separately run for these three entry points.
 - FIX: give these entry points a placement that does not join the `dev.clipsync` task (own affinity for SettingsActivity, which needs a manifest change, or a dedicated intent in ScreenIntents).
+
+## Status bar icons black on the dark app background
+- SEVERITY: medium
+- FEATURE: clip-sync-m4-library (found validating b2-t2)
+- OWNER: unassigned
+- OBSERVATION: on the API 36 emulator in system light mode, every main-screen capture of b2-t2 shows the status bar clock and icons drawn (0,0,0) on the app background (18,20,23); they are white only under a dialog window. All three activities call `enableEdgeToEdge()` with the default `SystemBarStyle.auto` (app/src/main/java/dev/clipsync/ui/MainActivity.kt:23, app/src/main/java/dev/clipsync/settings/SettingsActivity.kt:28, app/src/main/java/dev/clipsync/picker/PickerActivity.kt:29), which chooses dark icons in system light mode although the app theme is always dark.
+- FIX: one shared edge-to-edge setup used by every activity that passes `SystemBarStyle.dark(Color.TRANSPARENT)` for the status and navigation bars.

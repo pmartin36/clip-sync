@@ -13,6 +13,7 @@ private val PHRASES = listOf(
     "host key changed", "Finishing uploads", "YouTube mode on", "All clips uploaded", "Connected · ",
     "Not connected", "Paused · mobile data", "On editing machine", "Only on editing machine",
     "Failed · tap to retry", "Recording since", "Uploading ", "Choose project",
+    "Editing machine not reachable", "last listed",
 )
 private val WHOLE = setOf("Queued", "Stop", "Untag last", "Change project", "Upload now", "Open settings", "Stop sync")
 private val COUNT_TEMPLATE = Regex("""[$][{]?[A-Za-z_.]+[}]? (queued|failed)""")
@@ -42,6 +43,9 @@ class StatusCopyOwnershipTest {
     @Test fun escapedSeparator() = fails("val s = \"\$n tagged \\u00b7 x\"")
     @Test fun insideTemplate() = fails("val s = \"\${if (x) \"Stop sync\" else \"\"}\"")
     @Test fun chooseProject() = fails("val s = \"Choose project\"")
+    @Test fun notReachableInUi() = fails("val s = \"Editing machine not reachable\"", "src/main/java/dev/clipsync/ui/X.kt")
+    @Test fun lastListedInUi() = fails("val s = \"x · last listed \$t\"", "src/main/java/dev/clipsync/ui/X.kt")
+    @Test fun notReachableInOwner() = passes("val s = \"Editing machine not reachable\"", STATUS_COPY_PATH)
     @Test fun onlyOnEditingMachine() = fails("val s = \"Only on editing machine\"")
 
     @Test fun uploadFailedTimeout() = passes("val s = \"upload failed: timeout\"")
