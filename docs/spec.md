@@ -142,8 +142,12 @@ Color per state: warning `#F5B971` for NO_ROUTE, PAUSED_MOBILE_DATA and clips wa
 ## Notification
 
 - One notification (id 1), posted and removed by a single refresher that follows the status, as described in Status copy. It is a regular ongoing notification; on Android 14+ the user can swipe it away, which stops nothing.
-- Layout as in `Notification.dc.html`: monochrome clip icon, title, text, progress bar while uploading, action buttons, body tap opens the main screen.
+- Layout as in `Notification.dc.html`, except the small icon: monochrome sync-play icon `ic_stat_clip` (two sync arrows around a play button), title, text, progress bar while uploading, action buttons, body tap opens the main screen.
 - Request `POST_NOTIFICATIONS` at first launch.
+
+## App icon
+
+- Adaptive launcher icon: a blue-to-violet gradient (`#2F7BFF` top left to `#7B4DFF` bottom right) with a soft white highlight on the top half, and a white sync-play glyph (two sync arrows around a play button with a clear gap between them) filling about 85% of the visible circle. A monochrome layer with the same glyph provides the themed icon.
 
 ## Widget (Glance, 4×1)
 
