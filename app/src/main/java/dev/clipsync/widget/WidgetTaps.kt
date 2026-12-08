@@ -15,6 +15,10 @@ sealed interface WidgetTarget {
         override val opensActivity get() = false
     }
 
+    data object StartMode : WidgetTarget {
+        override val opensActivity get() = true
+    }
+
     data object OpenPicker : WidgetTarget {
         override val opensActivity get() = true
     }
@@ -30,7 +34,7 @@ object WidgetTaps {
     fun left(model: WidgetModel): WidgetButton = when {
         model.modeOn -> WidgetButton(R.drawable.ic_widget_stop, WidgetTarget.Broadcast(CommandActions.STOP_MODE))
         !model.hasProject -> WidgetButton(R.drawable.ic_widget_play, WidgetTarget.OpenPicker)
-        else -> WidgetButton(R.drawable.ic_widget_play, WidgetTarget.Broadcast(CommandActions.START_MODE))
+        else -> WidgetButton(R.drawable.ic_widget_play, WidgetTarget.StartMode)
     }
 
     fun project(model: WidgetModel): WidgetTarget = WidgetTarget.OpenPicker
@@ -48,6 +52,7 @@ object WidgetTaps {
 
     fun intent(context: Context, target: WidgetTarget): Intent = when (target) {
         is WidgetTarget.Broadcast -> CommandActions.intent(context, target.action)
+        WidgetTarget.StartMode -> ScreenIntents.startMode(context)
         WidgetTarget.OpenPicker -> ScreenIntents.picker(context)
         WidgetTarget.OpenSettings -> ScreenIntents.settings(context)
     }

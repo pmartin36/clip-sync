@@ -1,5 +1,6 @@
 package dev.clipsync.ui
 
+import dev.clipsync.camera.CameraLaunch
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -128,7 +129,13 @@ class MainActivity : ComponentActivity() {
     internal fun openGallery() = open(ScreenIntents.gallery(this))
 
     internal fun play() {
-        lifecycleScope.launch { if (controller.play() == MainNav.PICKER) openPicker() }
+        lifecycleScope.launch {
+            when (controller.play()) {
+                MainNav.PICKER -> openPicker()
+                MainNav.CAMERA -> CameraLaunch.open(this@MainActivity)
+                MainNav.NONE -> Unit
+            }
+        }
     }
 
     private fun open(intent: Intent) = startActivity(intent.apply { removeFlags(Intent.FLAG_ACTIVITY_NEW_TASK) })

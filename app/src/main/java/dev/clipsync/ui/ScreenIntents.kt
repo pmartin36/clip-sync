@@ -3,6 +3,7 @@ package dev.clipsync.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import dev.clipsync.camera.StartModeActivity
 import dev.clipsync.gallery.GalleryActivity
 import dev.clipsync.picker.PickerActivity
 import dev.clipsync.settings.SettingsActivity
@@ -10,6 +11,7 @@ import dev.clipsync.settings.SettingsActivity
 object ScreenIntents {
     fun settings(context: Context): Intent = launch(context, SettingsActivity::class.java)
     fun picker(context: Context): Intent = launch(context, PickerActivity::class.java)
+    fun startMode(context: Context): Intent = launch(context, StartModeActivity::class.java)
 
     fun gallery(context: Context): Intent = launch(context, GalleryActivity::class.java)
 

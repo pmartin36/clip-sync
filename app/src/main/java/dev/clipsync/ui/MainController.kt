@@ -28,7 +28,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-enum class MainNav { NONE, PICKER }
+enum class MainNav { NONE, PICKER, CAMERA }
 
 data class DeletePrompt(val project: String?, val name: String, val text: String)
 
@@ -108,7 +108,11 @@ class MainController(
     }
 
     suspend fun play(): MainNav = withContext(NonCancellable) {
-        if (commands.startMode() == ModeResult.NO_PROJECT) MainNav.PICKER else MainNav.NONE
+        when (commands.startMode()) {
+            ModeResult.NO_PROJECT -> MainNav.PICKER
+            ModeResult.STARTED -> MainNav.CAMERA
+            ModeResult.ALREADY_ON -> MainNav.NONE
+        }
     }
 
     suspend fun stop(): Unit = withContext(NonCancellable) { commands.stopMode() }

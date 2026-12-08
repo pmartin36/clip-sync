@@ -161,7 +161,7 @@ Layout and states as in `Main.dc.html` (states 1 to 6) plus state 7:
 6. Host key changed: "Uploads stopped · host key changed" in danger color, right button with warning icon that opens Settings.
 7. Off, clips waiting: "<n> clips waiting · tap to sync" in warning color, right button Sync (up-arrow icon, same style as Upload now).
 
-- Play/stop toggles the mode through the app's broadcast receiver. Tapping the project name opens the picker.
+- Play opens an invisible `StartModeActivity` that starts the mode and then opens the camera in video mode (`MediaStore.INTENT_ACTION_VIDEO_CAMERA`), or opens the picker when there is no current project. Stop stops the mode through the app's broadcast receiver. Tapping the project name opens the picker.
 - Long-press reconfigure (`widgetFeatures="reconfigurable|configuration_optional"` with a configure activity) opens Settings; placing the widget skips the configure screen. The configure activity is declared `exported="true"` with an `android.appwidget.action.APPWIDGET_CONFIGURE` intent filter.
 
 ## Project picker
@@ -178,7 +178,7 @@ Bottom sheet over the home screen, as in `Picker.dc.html`. Implemented as a sepa
 As in `Home.dc.html`:
 
 - App bar "Clip Sync" with a settings gear.
-- Mode card: play/stop, project name with chevron (opens the picker), status line ("Recording since HH:MM · <n> tagged" or idle status), a Sync button when items are pending and no upload is running, connection pill.
+- Mode card: play/stop (play that starts the mode also opens the camera in video mode), project name with chevron (opens the picker), status line ("Recording since HH:MM · <n> tagged" or idle status), a Sync button when items are pending and no upload is running, connection pill.
 - "In this project" header with path, file count and total size.
 - One merged list of the current project, grouped by day, newest first:
   - Local TaggedItems for this project, with phone thumbnail (`ContentResolver.loadThumbnail`), duration overlay, size, time and state: "Queued", "Uploading <pct>% · <route>" with progress bar, "On editing machine", "Failed · tap to retry".

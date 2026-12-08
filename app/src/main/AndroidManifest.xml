@@ -37,6 +37,14 @@
             android:theme="@style/Theme.ClipSync.Translucent" />
 
         <activity
+            android:name=".camera.StartModeActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity="dev.clipsync.startmode"
+            android:theme="@style/Theme.ClipSync.Invisible" />
+
+        <activity
             android:name=".gallery.GalleryActivity"
             android:exported="false" />
 

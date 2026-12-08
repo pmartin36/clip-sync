@@ -200,10 +200,10 @@ class MainControllerTest {
         assertTrue(modes.calls.none { it is ModeCall.Started })
     }
 
-    @Test fun playWithProjectStartsModeAndStopStopsIt() = runTest {
+    @Test fun playWithProjectStartsModeOpensCameraAndStopStopsIt() = runTest {
         settings.setCurrentProject(name("ep3"))
         val states = collecting(controller.state)
-        assertEquals(MainNav.NONE, controller.play())
+        assertEquals(MainNav.CAMERA, controller.play())
         assertNotNull(stores.sessionDao.active())
         states.awaitLast { it.modeOn }
         controller.stop()

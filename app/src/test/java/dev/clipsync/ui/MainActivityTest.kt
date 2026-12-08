@@ -117,6 +117,20 @@ class MainActivityTest {
         assertStarted(a, PickerActivity::class.java)
     }
 
+    @Test fun playWithProjectOpensCameraInVideoMode() {
+        seed(media = true, notifications = true, address = true)
+        runBlocking { stores.settingsRepository.setCurrentProject(dev.clipsync.data.ProjectName.parse("ep3")!!) }
+        val a = launch(); a.play()
+        var started: Intent? = null
+        repeat(100) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (started == null) started = shadowOf(a).nextStartedActivity
+            if (started != null) return@repeat
+            Thread.sleep(50)
+        }
+        assertEquals(android.provider.MediaStore.INTENT_ACTION_VIDEO_CAMERA, started?.action)
+    }
+
     private fun seed(media: Boolean = false, notifications: Boolean = false, address: Boolean = false) = runBlocking {
         val r = stores.settingsRepository
         if (media) r.setMediaAnswered()

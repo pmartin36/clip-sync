@@ -29,9 +29,9 @@ class WidgetTapsTest {
 
     private fun icon(b: WidgetButton) = context.resources.getResourceEntryName(b.icon)
 
-    @Test fun playWithProjectBroadcastsStartMode() {
+    @Test fun playWithProjectOpensStartModeActivity() {
         val b = WidgetTaps.left(model(on = false, project = true))
-        assertEquals(WidgetTarget.Broadcast(CommandActions.START_MODE), b.target)
+        assertEquals(WidgetTarget.StartMode, b.target)
         assertEquals("ic_widget_play", icon(b))
     }
 
@@ -80,7 +80,7 @@ class WidgetTapsTest {
         assertEquals("ic_widget_warning", icon(b))
     }
 
-    @Test fun onlyPickerAndSettingsOpenActivities() {
+    @Test fun onlyStartModePickerAndSettingsOpenActivities() {
         val targets = mutableListOf<WidgetTarget>()
         for (on in listOf(true, false)) for (project in listOf(true, false)) {
             targets += WidgetTaps.left(model(on, project)).target
@@ -89,7 +89,7 @@ class WidgetTapsTest {
         }
         assertTrue(targets.isNotEmpty())
         for (t in targets) {
-            assertEquals(t.toString(), t == WidgetTarget.OpenPicker || t == WidgetTarget.OpenSettings, t.opensActivity)
+            assertEquals(t.toString(), t == WidgetTarget.StartMode || t == WidgetTarget.OpenPicker || t == WidgetTarget.OpenSettings, t.opensActivity)
         }
     }
 
@@ -103,6 +103,12 @@ class WidgetTapsTest {
             assertEquals(CommandReceiver::class.java.name, i.component!!.className)
             assertEquals(a, i.action)
         }
+    }
+
+    @Test fun startModeIntentTargetsStartModeActivityInNewTask() {
+        val i = WidgetTaps.intent(context, WidgetTarget.StartMode)
+        assertEquals(dev.clipsync.camera.StartModeActivity::class.java.name, i.component!!.className)
+        assertTrue(i.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
     }
 
     @Test fun pickerIntentTargetsPickerInNewTask() {
