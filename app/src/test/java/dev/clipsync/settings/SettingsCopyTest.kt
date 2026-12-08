@@ -39,7 +39,7 @@ class SettingsCopyTest {
     @Test fun allowMobileData() = assertEquals("Allow uploads over mobile data", SettingsCopy.ALLOW_MOBILE_DATA)
     @Test fun allowMobileDataHelper() = assertEquals("Off: clips wait for Wi-Fi. The widget offers a one-time \"Upload now\".", SettingsCopy.ALLOW_MOBILE_DATA_HELPER)
     @Test fun battery() = assertEquals("Unrestricted battery", SettingsCopy.BATTERY)
-    @Test fun batteryHelper() = assertEquals("Lets uploads run when Android thinks the app is rarely used.", SettingsCopy.BATTERY_HELPER)
+    @Test fun batteryHelper() = assertEquals("Keeps uploads prompt. Without it, Android may wait over an hour.", SettingsCopy.BATTERY_HELPER)
     @Test fun batteryOn() = assertEquals("On", SettingsCopy.BATTERY_ON)
     @Test fun batteryTurnOn() = assertEquals("Turn on", SettingsCopy.BATTERY_TURN_ON)
     @Test fun tagPhotos() = assertEquals("Tag photos too", SettingsCopy.TAG_PHOTOS)

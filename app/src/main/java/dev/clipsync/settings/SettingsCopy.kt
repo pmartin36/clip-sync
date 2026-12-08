@@ -36,7 +36,7 @@ object SettingsCopy {
     const val ALLOW_MOBILE_DATA = "Allow uploads over mobile data"
     const val ALLOW_MOBILE_DATA_HELPER = "Off: clips wait for Wi-Fi. The widget offers a one-time \"Upload now\"."
     const val BATTERY = "Unrestricted battery"
-    const val BATTERY_HELPER = "Lets uploads run when Android thinks the app is rarely used."
+    const val BATTERY_HELPER = "Keeps uploads prompt. Without it, Android may wait over an hour."
     const val BATTERY_ON = "On"
     const val BATTERY_TURN_ON = "Turn on"
     const val TAG_PHOTOS = "Tag photos too"

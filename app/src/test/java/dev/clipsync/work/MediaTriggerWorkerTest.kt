@@ -10,7 +10,10 @@ import androidx.work.impl.WorkManagerImpl
 import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import dev.clipsync.app.AppGraphs
+import dev.clipsync.data.db.ItemState
+import dev.clipsync.data.db.MAX_ATTEMPTS
 import dev.clipsync.data.db.Session
+import dev.clipsync.data.db.TaggedItem
 import dev.clipsync.testing.FakeModeScheduler
 import dev.clipsync.testing.FakeUploadScheduler
 import dev.clipsync.testing.ModeCall
@@ -106,6 +109,65 @@ class MediaTriggerWorkerTest {
     @Test fun throwingReconcileStillSucceedsAndReArms() = runBlocking {
         install({ throw IllegalStateException("boom") })
         modeOn()
+        assertEquals(ListenableWorker.Result.success(), run())
+        assertEquals(0, upload.count(FakeUploadScheduler.Call.REQUEST_UPLOAD))
+        assertEquals(1, unfinished().size)
+    }
+
+    private fun item(state: ItemState, attempts: Int = 0, id: Long = 1) = TaggedItem(
+        mediaStoreId = id, contentUri = "content://m/$id", displayName = "a.mp4", sizeBytes = 0,
+        dateAddedMillis = 1, mimeType = "video/mp4", durationMs = null, project = "p", sessionId = null,
+        state = state, bytesUploaded = 0, attempts = attempts, lastError = null, uploadedAt = null, routeUsed = null,
+    )
+
+    @Test fun queuedItemWithNothingInsertedRequestsUpload() = runBlocking {
+        install({ 0 })
+        modeOn()
+        stores.taggedItemDao.insertIgnore(item(ItemState.QUEUED))
+        run()
+        assertEquals(1, upload.count(FakeUploadScheduler.Call.REQUEST_UPLOAD))
+        assertTrue(fakeMode.calls.isEmpty())
+    }
+
+    @Test fun onlyDoneItemsWithNothingInsertedRequestNoUpload() = runBlocking {
+        install({ 0 })
+        modeOn()
+        stores.taggedItemDao.insertIgnore(item(ItemState.DONE))
+        run()
+        assertEquals(0, upload.count(FakeUploadScheduler.Call.REQUEST_UPLOAD))
+    }
+
+    @Test fun failedItemBelowMaxAttemptsRequestsUpload() = runBlocking {
+        install({ 0 })
+        modeOn()
+        stores.taggedItemDao.insertIgnore(item(ItemState.FAILED, attempts = MAX_ATTEMPTS - 1))
+        run()
+        assertEquals(1, upload.count(FakeUploadScheduler.Call.REQUEST_UPLOAD))
+    }
+
+    @Test fun doneAndFinalFailedItemsRequestNothing() = runBlocking {
+        install({ 0 })
+        modeOn()
+        stores.taggedItemDao.insertIgnore(item(ItemState.DONE, id = 1))
+        stores.taggedItemDao.insertIgnore(item(ItemState.FAILED, attempts = MAX_ATTEMPTS, id = 2))
+        run()
+        assertEquals(0, upload.count(FakeUploadScheduler.Call.REQUEST_UPLOAD))
+        assertTrue(fakeMode.calls.isEmpty())
+    }
+
+    @Test fun insertedAndQueuedRequestsOnce() = runBlocking {
+        install({ 2 })
+        modeOn()
+        stores.taggedItemDao.insertIgnore(item(ItemState.QUEUED))
+        run()
+        assertEquals(1, upload.count(FakeUploadScheduler.Call.REQUEST_UPLOAD))
+        assertEquals(1, fakeMode.calls.size)
+    }
+
+    @Test fun throwingReconcileWithQueuedItemRequestsNothing() = runBlocking {
+        install({ error("boom") })
+        modeOn()
+        stores.taggedItemDao.insertIgnore(item(ItemState.QUEUED))
         assertEquals(ListenableWorker.Result.success(), run())
         assertEquals(0, upload.count(FakeUploadScheduler.Call.REQUEST_UPLOAD))
         assertEquals(1, unfinished().size)

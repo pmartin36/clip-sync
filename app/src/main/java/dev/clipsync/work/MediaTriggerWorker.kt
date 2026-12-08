@@ -13,10 +13,9 @@ class MediaTriggerWorker(context: Context, params: WorkerParameters) : Coroutine
     override suspend fun doWork(): Result {
         val g = AppGraphs.get(applicationContext)
         try {
-            if (g.reconcile() > 0) {
-                g.uploadScheduler.requestUpload()
-                ModeGraph.scheduler(applicationContext).onDeadlineChanged(g.autoOffDeadline())
-            }
+            val inserted = g.reconcile()
+            if (inserted > 0 || g.taggedItemDao.hasPending()) g.uploadScheduler.requestUpload()
+            if (inserted > 0) ModeGraph.scheduler(applicationContext).onDeadlineChanged(g.autoOffDeadline())
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

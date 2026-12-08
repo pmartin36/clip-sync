@@ -38,3 +38,10 @@ Untag deletes the remote `.part` of a non-DONE item best-effort after the local 
 - OWNER: unassigned
 - OBSERVATION: no `setTcpNoDelay` in sshj-0.41.2.jar or app/src/main (client built at app/src/main/java/dev/clipsync/ssh/Router.kt:33). Host loopback probe: blocking 32 KB SFTP writes moved 32 MB in 28,104 ms (about 28 ms per write); pipelined uploads still pay about 40 ms per chunk flush (32 MB: 1,391 ms at 1 MB chunks vs 462 ms at 4 MB chunks).
 - FIX: set TCP_NODELAY on the SSHClient socket (for example via a socket factory).
+
+## Mode stop during a pending recording strands the clip at QUEUED
+- SEVERITY: low
+- FEATURE: clip-sync-m5-device (found by research on b3-t1, registered validating b3-t1)
+- OWNER: unassigned
+- OBSERVATION: stopping the mode while a recording is still IS_PENDING requests an upload (app/src/main/java/dev/clipsync/commands/Commands.kt:101-103); the engine waits 120 s for IS_PENDING to clear (app/src/main/java/dev/clipsync/upload/UploadEngine.kt:143-144) and then returns DONE_ALL; the content trigger that would notice the row finishing is cancelled with the mode (app/src/main/java/dev/clipsync/work/ModeScheduler.kt:32-35). The clip stays QUEUED with no upload job until app start or a manual Sync. From code; not measured on device. b3-t1's trigger fix covers only the mode-on case.
+- FIX: keep a finish-watch for pending tagged rows after mode stop (for example leave the content trigger armed while `hasPending()` is true), or have the engine schedule a follow-up for rows still pending when the wait expires.
