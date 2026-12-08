@@ -50,7 +50,8 @@ fun WidgetContent(model: WidgetModel, context: Context) {
     val right = WidgetTaps.right(model)
     Row(
         modifier = GlanceModifier.fillMaxSize().appWidgetBackground().cornerRadius(28.dp)
-            .background(Palette.Surface).padding(start = 16.dp, end = 12.dp),
+            .background(Palette.Surface).clickable(action(context, WidgetTaps.body(model)))
+            .padding(start = 16.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(

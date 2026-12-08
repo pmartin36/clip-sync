@@ -148,6 +148,7 @@ class EngineFixture(val stores: TestStores) : Closeable {
         attempts: Int = 0,
         present: Boolean = true,
         sizeBytes: Long = bytes.size.toLong(),
+        sourcePending: Boolean = false,
     ): Long {
         val uri = uri(mediaId)
         if (present) fake.put(uri, bytes, pending)
@@ -156,7 +157,7 @@ class EngineFixture(val stores: TestStores) : Closeable {
                 mediaStoreId = mediaId, contentUri = uri, displayName = name, sizeBytes = sizeBytes,
                 dateAddedMillis = dateAdded, mimeType = "video/mp4", durationMs = null, project = project,
                 sessionId = null, state = state, bytesUploaded = 0, attempts = attempts, lastError = null,
-                uploadedAt = null, routeUsed = null,
+                uploadedAt = null, routeUsed = null, sourcePending = sourcePending,
             ),
         )
     }

@@ -1,5 +1,6 @@
 package dev.clipsync.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -34,6 +35,7 @@ data class TaggedItem(
     val lastError: String?,
     val uploadedAt: Long?,
     val routeUsed: String?,
+    @ColumnInfo(defaultValue = "0") val sourcePending: Boolean = false,
 )
 
 @Entity

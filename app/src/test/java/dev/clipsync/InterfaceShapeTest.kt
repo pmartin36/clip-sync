@@ -49,7 +49,7 @@ class InterfaceShapeTest {
         setOf("start(long,long,long):void", "done(long,long,long):void"), shape(UploadLogger::class.java),
     )
     @Test fun sourceReader() = assertEquals(
-        setOf("size(String):long", "isPending(String):boolean", "open(String,long):InputStream"), shape(SourceReader::class.java),
+        setOf("size(String):long", "isPending(String):boolean", "details(String):SourceDetails", "open(String,long):InputStream"), shape(SourceReader::class.java),
     )
     @Test fun mediaSource() = assertEquals(
         setOf("query(long,long,boolean):List", "all(boolean,boolean):List"), shape(MediaSource::class.java),

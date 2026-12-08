@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.provider.MediaStore
 import dev.clipsync.tagging.MediaItem
 import dev.clipsync.tagging.MediaSource
+import dev.clipsync.upload.SourceDetails
 import dev.clipsync.upload.SourceReader
 import java.io.FileNotFoundException
 import java.io.InputStream
@@ -34,6 +35,10 @@ class MediaStoreSource(private val resolver: ContentResolver) : MediaSource, Sou
 
     override fun isPending(uri: String): Boolean =
         queryItem(Uri.parse(uri)) { c -> c.getInt(1) == 1 } ?: throw FileNotFoundException(uri)
+
+    override fun details(uri: String): SourceDetails =
+        queryItem(Uri.parse(uri)) { c -> SourceDetails(c.getString(2), if (c.isNull(3)) null else c.getLong(3)) }
+            ?: throw FileNotFoundException(uri)
 
     override fun open(uri: String, offset: Long): InputStream {
         val stream = resolver.openInputStream(Uri.parse(uri)) ?: throw FileNotFoundException(uri)

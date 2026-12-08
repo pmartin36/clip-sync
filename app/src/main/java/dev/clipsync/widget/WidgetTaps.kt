@@ -26,6 +26,10 @@ sealed interface WidgetTarget {
     data object OpenSettings : WidgetTarget {
         override val opensActivity get() = true
     }
+
+    data object OpenMain : WidgetTarget {
+        override val opensActivity get() = true
+    }
 }
 
 data class WidgetButton(@DrawableRes val icon: Int, val target: WidgetTarget)
@@ -38,6 +42,9 @@ object WidgetTaps {
     }
 
     fun project(model: WidgetModel): WidgetTarget = WidgetTarget.OpenPicker
+
+    /** Tapping the widget anywhere outside its buttons and project name. */
+    fun body(model: WidgetModel): WidgetTarget = WidgetTarget.OpenMain
 
     fun right(model: WidgetModel): WidgetButton? = when (model.action) {
         WidgetAction.NONE -> null
@@ -55,5 +62,6 @@ object WidgetTaps {
         WidgetTarget.StartMode -> ScreenIntents.startMode(context)
         WidgetTarget.OpenPicker -> ScreenIntents.picker(context)
         WidgetTarget.OpenSettings -> ScreenIntents.settings(context)
+        WidgetTarget.OpenMain -> ScreenIntents.main(context)
     }
 }

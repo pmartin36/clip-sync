@@ -82,6 +82,9 @@ interface TaggedItemDao {
     @Query("UPDATE TaggedItem SET sizeBytes = :sizeBytes WHERE id = :id")
     suspend fun updateSize(id: Long, sizeBytes: Long)
 
+    @Query("UPDATE TaggedItem SET displayName = :displayName, durationMs = :durationMs, sourcePending = 0 WHERE id = :id")
+    suspend fun markSourceFinished(id: Long, displayName: String, durationMs: Long?)
+
     @Query(
         "UPDATE TaggedItem SET attempts = :attempts, lastError = :lastError, " +
             "state = CASE WHEN :attempts >= $MAX_ATTEMPTS THEN 'FAILED' ELSE 'QUEUED' END WHERE id = :id",

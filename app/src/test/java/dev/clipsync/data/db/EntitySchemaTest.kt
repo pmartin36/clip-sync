@@ -20,7 +20,7 @@ class EntitySchemaTest {
             "mimeType" to "java.lang.String", "durationMs" to "java.lang.Long", "project" to "java.lang.String",
             "sessionId" to "java.lang.Long", "state" to ItemState::class.java.name, "bytesUploaded" to "long",
             "attempts" to "int", "lastError" to "java.lang.String", "uploadedAt" to "java.lang.Long",
-            "routeUsed" to "java.lang.String",
+            "routeUsed" to "java.lang.String", "sourcePending" to "boolean",
         ),
         fields(TaggedItem::class.java),
     )
@@ -39,10 +39,10 @@ class EntitySchemaTest {
         assertEquals(listOf(ItemState.QUEUED, ItemState.UPLOADING, ItemState.DONE, ItemState.FAILED), ItemState.entries)
 
     @Test fun taggedItemNonNullFieldsRejectNull() {
-        val ctor = TaggedItem::class.java.declaredConstructors.first { !it.isSynthetic && it.parameterCount == 16 }
+        val ctor = TaggedItem::class.java.declaredConstructors.first { !it.isSynthetic && it.parameterCount == 17 }
         val nonNullRefs = setOf(3, 2, 6, 8, 10) // displayName, contentUri, mimeType, project, state
         for (i in nonNullRefs) {
-            val args = arrayOf<Any?>(0L, 1L, "u", "n", 1L, 1L, "m", null, "p", null, ItemState.QUEUED, 0L, 0, null, null, null)
+            val args = arrayOf<Any?>(0L, 1L, "u", "n", 1L, 1L, "m", null, "p", null, ItemState.QUEUED, 0L, 0, null, null, null, false)
             args[i] = null
             val ex = runCatching { ctor.newInstance(*args) }.exceptionOrNull()
             assertEquals("param $i", NullPointerException::class.java, ex?.cause?.javaClass)

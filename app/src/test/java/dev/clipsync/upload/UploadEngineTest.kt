@@ -328,6 +328,31 @@ class UploadEngineTest {
         assertEquals("source deleted from phone", row.lastError)
     }
 
+    @Test fun rowTaggedWhilePendingUploadsUnderItsFinishedName() = runTest {
+        f.configure()
+        val data = f.bytes(10_000)
+        val a = f.enqueue("_PXL_abc.mp4", data, mediaId = 1, pending = true, sourcePending = true)
+        f.fake.finish(f.uri(1), "PXL_20261208_184459292.mp4", 641_575)
+        assertEquals(RunResult.DONE_ALL, f.engine().run(f.network) { false })
+        val row = dao.byId(a)!!
+        assertEquals(ItemState.DONE, row.state)
+        assertEquals("PXL_20261208_184459292.mp4", row.displayName)
+        assertEquals(641_575L, row.durationMs)
+        assertFalse(row.sourcePending)
+        assertArrayEquals(data, Files.readAllBytes(f.remote("ep1", "PXL_20261208_184459292.mp4")))
+        assertFalse(Files.exists(f.remote("ep1", "_PXL_abc.mp4")))
+    }
+
+    @Test fun rowDeletedBeforeItFinishedIsRemovedNotFailed() = runTest {
+        f.configure()
+        val bData = f.bytes(6000, 2)
+        val a = f.enqueue("_PXL_abc.mp4", ByteArray(0), mediaId = 1, dateAdded = 100, present = false, sourcePending = true)
+        val b = f.enqueue("b.mp4", bData, mediaId = 2, dateAdded = 200)
+        assertEquals(RunResult.DONE_ALL, f.engine().run(f.network) { false })
+        assertNull(dao.byId(a))
+        assertEquals(ItemState.DONE, dao.byId(b)!!.state)
+    }
+
     @Test fun pendingCheckIoExceptionCountsOneAttemptAndLaterItemUploads() = runTest {
         f.configure()
         val a = f.enqueue("a.mp4", f.bytes(10_000), mediaId = 1, dateAdded = 100)

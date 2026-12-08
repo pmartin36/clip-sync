@@ -80,16 +80,30 @@ class WidgetTapsTest {
         assertEquals("ic_widget_warning", icon(b))
     }
 
-    @Test fun onlyStartModePickerAndSettingsOpenActivities() {
+    @Test fun bodyOpensMainScreenInAllStates() {
+        for (on in listOf(true, false)) for (project in listOf(true, false)) for (a in WidgetAction.entries)
+            assertEquals(WidgetTarget.OpenMain, WidgetTaps.body(model(on, project, a)))
+    }
+
+    @Test fun mainIntentTargetsMainActivityInNewTask() {
+        val i = WidgetTaps.intent(context, WidgetTarget.OpenMain)
+        assertEquals(dev.clipsync.ui.MainActivity::class.java.name, i.component!!.className)
+        assertTrue(i.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+    }
+
+    @Test fun onlyStartModePickerSettingsAndMainOpenActivities() {
         val targets = mutableListOf<WidgetTarget>()
         for (on in listOf(true, false)) for (project in listOf(true, false)) {
             targets += WidgetTaps.left(model(on, project)).target
             targets += WidgetTaps.project(model(on, project))
+            targets += WidgetTaps.body(model(on, project))
             for (a in WidgetAction.entries) WidgetTaps.right(model(on, project, a))?.let { targets += it.target }
         }
         assertTrue(targets.isNotEmpty())
         for (t in targets) {
-            assertEquals(t.toString(), t == WidgetTarget.StartMode || t == WidgetTarget.OpenPicker || t == WidgetTarget.OpenSettings, t.opensActivity)
+            val opens = t == WidgetTarget.StartMode || t == WidgetTarget.OpenPicker || t == WidgetTarget.OpenSettings ||
+                t == WidgetTarget.OpenMain
+            assertEquals(t.toString(), opens, t.opensActivity)
         }
     }
 

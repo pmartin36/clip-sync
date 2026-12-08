@@ -88,6 +88,11 @@ class TagRuleTest {
         assertEquals("ep3", t.project); assertEquals(42L, t.sessionId)
     }
 
+    @Test fun queuedItemRecordsWhetherTheSourceWasStillPending() {
+        assertTrue(queuedItem(media().copy(isPending = true), "ep3", null).sourcePending)
+        assertFalse(queuedItem(media().copy(isPending = false), "ep3", null).sourcePending)
+    }
+
     @Test fun queuedItemStartsQueuedAndClean() {
         val t = queuedItem(media(), "ep3", null)
         assertEquals(ItemState.QUEUED, t.state)

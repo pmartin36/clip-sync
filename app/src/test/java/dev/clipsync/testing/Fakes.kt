@@ -6,6 +6,7 @@ import dev.clipsync.status.UploadScheduler
 import dev.clipsync.tagging.MediaItem
 import dev.clipsync.tagging.MediaSource
 import dev.clipsync.upload.NetworkState
+import dev.clipsync.upload.SourceDetails
 import dev.clipsync.upload.SourceReader
 import dev.clipsync.upload.UploadLogFormat
 import dev.clipsync.upload.UploadLogger
@@ -64,17 +65,23 @@ class FakeMediaSource : MediaSource {
 }
 
 class FakeSourceReader : SourceReader {
-    private class Entry(val bytes: ByteArray, @Volatile var pending: Boolean)
+    private class Entry(val bytes: ByteArray, @Volatile var pending: Boolean, @Volatile var details: SourceDetails)
     private val entries = java.util.concurrent.ConcurrentHashMap<String, Entry>()
     private val recordedOpens = CopyOnWriteArrayList<Pair<String, Long>>()
     private val read = AtomicLong()
     val opens: List<Pair<String, Long>> get() = recordedOpens.toList()
     val bytesRead: Long get() = read.get()
-    fun put(uri: String, bytes: ByteArray, pending: Boolean = false) { entries[uri] = Entry(bytes, pending) }
+    fun put(uri: String, bytes: ByteArray, pending: Boolean = false, details: SourceDetails = SourceDetails(null, null)) {
+        entries[uri] = Entry(bytes, pending, details)
+    }
     fun setPending(uri: String, pending: Boolean) { entry(uri).pending = pending }
+    fun finish(uri: String, displayName: String, durationMs: Long?) {
+        entry(uri).apply { details = SourceDetails(displayName, durationMs); pending = false }
+    }
     private fun entry(uri: String): Entry = entries[uri] ?: throw FileNotFoundException(uri)
     override fun size(uri: String): Long = entry(uri).bytes.size.toLong()
     override fun isPending(uri: String): Boolean = entry(uri).pending
+    override fun details(uri: String): SourceDetails = entry(uri).details
     override fun open(uri: String, offset: Long): InputStream {
         val e = entry(uri)
         recordedOpens.add(uri to offset)

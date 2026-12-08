@@ -45,6 +45,7 @@ fun queuedItem(media: MediaItem, project: String, sessionId: Long?): TaggedItem 
     dateAddedMillis = media.dateAddedMillis,
     mimeType = media.mimeType,
     durationMs = media.durationMs,
+    sourcePending = media.isPending,
     project = project,
     sessionId = sessionId,
     state = ItemState.QUEUED,

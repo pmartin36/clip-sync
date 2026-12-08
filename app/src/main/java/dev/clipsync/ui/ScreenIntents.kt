@@ -9,6 +9,7 @@ import dev.clipsync.picker.PickerActivity
 import dev.clipsync.settings.SettingsActivity
 
 object ScreenIntents {
+    fun main(context: Context): Intent = launch(context, MainActivity::class.java)
     fun settings(context: Context): Intent = launch(context, SettingsActivity::class.java)
     fun picker(context: Context): Intent = launch(context, PickerActivity::class.java)
     fun startMode(context: Context): Intent = launch(context, StartModeActivity::class.java)

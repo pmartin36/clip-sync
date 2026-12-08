@@ -110,22 +110,22 @@ class UploadEngine(
             val queued = items.queuedOldestFirst().filter { it.id !in tried }
             if (queued.isEmpty()) return endOf(failed)
             var progressed = false
-            for (item in queued) {
-                val pending = try {
-                    fromSource { source.isPending(item.contentUri) }
+            for (tagged in queued) {
+                val item = try {
+                    if (fromSource { source.isPending(tagged.contentUri) }) continue
+                    if (tagged.sourcePending) finishSource(tagged) else tagged
                 } catch (e: SourceDeleted) {
-                    failDeleted(fs, item)
+                    if (tagged.sourcePending) dropUnfinished(fs, tagged) else failDeleted(fs, tagged)
                     progressed = true
                     continue
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
-                    failAttempt(item, e)
-                    tried.add(item.id)
+                    failAttempt(tagged, e)
+                    tried.add(tagged.id)
                     failed = true
                     progressed = true
                     continue
                 }
-                if (pending) continue
                 when (uploadOne(session, fs, folder, item, isStopped)) {
                     Outcome.DONE, Outcome.GONE, Outcome.DELETED -> progressed = true
                     Outcome.INTERRUPTED -> return RunResult.INTERRUPTED
@@ -145,6 +145,29 @@ class UploadEngine(
             if (clock.now() - start >= PENDING_WAIT_MS) return endOf(failed)
             delayMillis(PENDING_RECHECK_MS)
             if (isStopped()) return RunResult.INTERRUPTED
+        }
+    }
+
+    /** Takes the final name and duration of a row that was still being written when it was tagged. */
+    private suspend fun finishSource(item: TaggedItem): TaggedItem {
+        val d = withContext(Dispatchers.IO) { fromSource { source.details(item.contentUri) } }
+        val finished = item.copy(
+            displayName = d.displayName ?: item.displayName,
+            durationMs = d.durationMs ?: item.durationMs,
+            sourcePending = false,
+        )
+        items.markSourceFinished(item.id, finished.displayName, finished.durationMs)
+        return finished
+    }
+
+    /** A row deleted before it ever finished never held a clip (an abandoned camera file): remove it rather than fail it. */
+    private suspend fun dropUnfinished(fs: RemoteFs, item: TaggedItem) {
+        ItemLock.withLock { items.delete(item.id) }
+        if (ProjectName.parse(item.project) == null) return
+        try {
+            fs.deletePart(item.project, item.displayName)
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
         }
     }
 

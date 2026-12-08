@@ -70,8 +70,12 @@ object MediaStoreQuery {
     fun galleryQueries(filter: GalleryFilter, limit: Int?): List<MediaQuerySpec> =
         filter.kinds.map { MediaQuerySpec(it, projection(it), null, emptyList(), GALLERY_SORT, limit) }
 
-    val ITEM_PROJECTION: List<String> =
-        listOf(MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.IS_PENDING)
+    val ITEM_PROJECTION: List<String> = listOf(
+        MediaStore.MediaColumns.SIZE,
+        MediaStore.MediaColumns.IS_PENDING,
+        MediaStore.MediaColumns.DISPLAY_NAME,
+        MediaStore.MediaColumns.DURATION,
+    )
 
     fun collectionUri(kind: MediaKind): Uri = when (kind) {
         MediaKind.VIDEO -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI

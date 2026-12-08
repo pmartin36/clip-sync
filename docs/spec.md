@@ -35,7 +35,7 @@ The app follows Android's standard auto-upload pattern: event-driven WorkManager
   - new work arrived (new clip tagged, mode stopped, Forget host key, retry follow-up): nothing scheduled → enqueue; waiting → keep; running → append one follow-up run (`APPEND_OR_REPLACE`), so a clip tagged during a run is never missed.
   - manual Sync (user tap): nothing scheduled → enqueue expedited; waiting → replace with an expedited run that starts now; running → append one follow-up run. Never cancels a running upload.
   - required network changed (Upload now, mobile-data setting): waiting → replace with a run carrying the new network constraint; running → append; nothing scheduled → enqueue.
-- Widget and notification buttons go to a non-exported broadcast receiver in the app. They never open an activity unless the button's purpose is to open one (Change project, Open settings, the widget project name).
+- Widget and notification buttons go to a non-exported broadcast receiver in the app. They never open an activity unless the button's purpose is to open one (Change project, Open settings, the widget project name, the widget body).
 - Auto-off is a delayed unique WorkManager job, `clip-sync-autooff`, replaced whenever the deadline moves.
 - WorkManager persists jobs across reboots and reruns interrupted work by itself.
 - Settings offers a one-time "Unrestricted battery" setup (`ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) and shows whether it is on, so the app keeps network access when Android ranks it as rarely used.
@@ -54,7 +54,7 @@ Business logic lives in plain Kotlin classes with JVM unit tests. SFTP behavior 
 
 - **Settings** (DataStore): username, projects folder (default `~/Videos/YouTube`), port (default 22), ordered address list (default empty; each entry has a label and host), allow mobile data (default false), tag photos (default false), auto-off delay (30 min, 1 h, 2 h default, 4 h, never), current project name, trusted host key fingerprint (nullable).
 - **Session** (Room): id, project, startedAt, endedAt (nullable while active).
-- **TaggedItem** (Room): mediaStoreId (unique), contentUri, displayName, sizeBytes, dateAddedMillis, mimeType, durationMs (nullable), project, sessionId (nullable for manual adds), state (QUEUED, UPLOADING, DONE, FAILED), bytesUploaded, attempts, lastError (nullable), uploadedAt (nullable), routeUsed (nullable).
+- **TaggedItem** (Room): mediaStoreId (unique), contentUri, displayName, sizeBytes, dateAddedMillis, mimeType, durationMs (nullable), project, sessionId (nullable for manual adds), state (QUEUED, UPLOADING, DONE, FAILED), bytesUploaded, attempts, lastError (nullable), uploadedAt (nullable), routeUsed (nullable), sourcePending (true when tagged while the MediaStore item was still pending; default false). Database version 2, auto-migrated from 1.
 - **Exclusion** (Room): mediaStoreId. Untagged items go here so reconciliation does not re-add them.
 - **ProjectCache** (Room): name, fileCount, lastModified, refreshedAt, pendingCreate. Used when offline.
 - **Upload-now flag** (Settings DataStore, key `uploadNowActive`, boolean, default false): set by "Upload now", read by the upload policy, cleared by the upload engine when nothing is pending.
@@ -65,7 +65,7 @@ Business logic lives in plain Kotlin classes with JVM unit tests. SFTP behavior 
 All DAO methods live in the database task's `Daos.kt` so no later task edits it. Required methods:
 
 - SessionDao: `insert(session): Long`, `close(id, endedAt)`, `active(): Session?`, `activeFlow(): Flow<Session?>`, `byProject(project): List<Session>`, `all(): List<Session>`.
-- TaggedItemDao: `insertIgnore(item): Long` (ignore on mediaStoreId conflict), `byId`, `byMediaStoreId(id): TaggedItem?`, `byMediaStoreIds(ids): List<TaggedItem>`, `byProject(project): Flow<List<TaggedItem>>`, `nextQueued(): TaggedItem?` (oldest QUEUED by dateAddedMillis), `newestInSession(sessionId): TaggedItem?`, `newest()`, `newestQueued()`, `countInSession(sessionId): Flow<Int>`, `lastTagMillisInSession(sessionId): Long?`, `updateState(id, state)`, `updateProgress(id, bytesUploaded)`, `markFailedAttempt(id, attempts, lastError)`, `markDone(id, uploadedAt, routeUsed)`, `resetAttempts(id)` (attempts 0, state QUEUED, lastError null), `delete(id)`, `countByState(): Flow<Map<State, Int>>`, `hasPending(): Boolean` (any QUEUED, UPLOADING, or FAILED with attempts < 5).
+- TaggedItemDao: `insertIgnore(item): Long` (ignore on mediaStoreId conflict), `byId`, `byMediaStoreId(id): TaggedItem?`, `byMediaStoreIds(ids): List<TaggedItem>`, `byProject(project): Flow<List<TaggedItem>>`, `nextQueued(): TaggedItem?` (oldest QUEUED by dateAddedMillis), `newestInSession(sessionId): TaggedItem?`, `newest()`, `newestQueued()`, `countInSession(sessionId): Flow<Int>`, `lastTagMillisInSession(sessionId): Long?`, `updateState(id, state)`, `updateProgress(id, bytesUploaded)`, `markFailedAttempt(id, attempts, lastError)`, `markDone(id, uploadedAt, routeUsed)`, `markSourceFinished(id, displayName, durationMs)` (also clears sourcePending), `resetAttempts(id)` (attempts 0, state QUEUED, lastError null), `delete(id)`, `countByState(): Flow<Map<State, Int>>`, `hasPending(): Boolean` (any QUEUED, UPLOADING, or FAILED with attempts < 5).
 - ExclusionDao: `insert(mediaStoreId)`, `delete(mediaStoreId)`, `contains(mediaStoreId): Boolean`, `all(): List<Long>`.
 - ProjectCacheDao: `replaceAll(list)`, `upsert(entry)`, `all(): Flow<List<ProjectCacheEntry>>`.
 
@@ -125,7 +125,7 @@ Color per state: warning `#F5B971` for NO_ROUTE, PAUSED_MOBILE_DATA and clips wa
 - Process the queue oldest first, one file at a time, until nothing is QUEUED. Report progress (bytes and percent) to the UI, widget and notification. Throttle widget updates: update on state changes and at 10-point progress steps, not every percent.
 - Stop cooperatively when WorkManager stops the run (checked between chunks); the item stays UPLOADING and the next run resumes it from the `.part`.
 - A failure increments attempts and stores lastError. Retry automatically with backoff. After 5 failed attempts mark FAILED; the main screen row menu offers Retry, which resets attempts.
-- Wait until a MediaStore item has `IS_PENDING = 0` before uploading it.
+- Wait until a MediaStore item has `IS_PENDING = 0` before uploading it. A row tagged while its MediaStore item was still pending (`sourcePending`) takes the item's final display name and duration when it finishes, before the upload, so the file on the editing machine has the camera's final name. If the MediaStore item is deleted before it ever finished (the camera abandoned it), the row is removed instead of failed.
 - Cancellation: the engine re-reads the item's row between chunks (at least every 4 MB) and immediately before the rename. If the row is gone (untagged), it stops, deletes the remote `.part`, and does not rename. Untagging an item that is already DONE deletes the remote final file instead.
 - Log `UPLOAD_START <id> <bytes> offset=<resumeOffset>` and `UPLOAD_DONE <id> <bytes> <ms>` to logcat tag `ClipSyncUpload` for device measurements.
 
@@ -161,7 +161,7 @@ Layout and states as in `Main.dc.html` (states 1 to 6) plus state 7:
 6. Host key changed: "Uploads stopped · host key changed" in danger color, right button with warning icon that opens Settings.
 7. Off, clips waiting: "<n> clips waiting · tap to sync" in warning color, right button Sync (up-arrow icon, same style as Upload now).
 
-- Play opens an invisible `StartModeActivity` that starts the mode and then opens the camera in video mode (`MediaStore.INTENT_ACTION_VIDEO_CAMERA`), or opens the picker when there is no current project. Stop stops the mode through the app's broadcast receiver. Tapping the project name opens the picker.
+- Play opens an invisible `StartModeActivity` that starts the mode and then opens the camera in video mode (`MediaStore.INTENT_ACTION_VIDEO_CAMERA`), or opens the picker when there is no current project. Stop stops the mode through the app's broadcast receiver. Tapping the project name opens the picker. Tapping anywhere else on the widget, outside its buttons, opens the main screen.
 - Long-press reconfigure (`widgetFeatures="reconfigurable|configuration_optional"` with a configure activity) opens Settings; placing the widget skips the configure screen. The configure activity is declared `exported="true"` with an `android.appwidget.action.APPWIDGET_CONFIGURE` intent filter.
 
 ## Project picker
