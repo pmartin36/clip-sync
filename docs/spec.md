@@ -194,8 +194,8 @@ As in `Home.dc.html`:
 
 The main screen uses the widget's styling.
 
-- App bar: `CLIP SYNC` in Orbitron SemiBold (16sp, letter-spaced) with a settings gear.
-- Mode card: the widget's row at a larger size (64dp gradient play/stop, `PROJECT` label over the project name and chevron, divider, status column). Play that starts the mode also opens the camera in video mode; the project name opens the picker. The connection pill sits below the row.
+- App bar: `CLIP SYNC` in Orbitron SemiBold (16sp, letter-spaced), then, right-aligned beside the settings gear, the connection status as a dot and text in its token color (no pill background).
+- Mode card: the widget's row at a larger size (64dp gradient play/stop, `PROJECT` label over the project name and chevron, divider, status column). Play that starts the mode also opens the camera in video mode; the project name opens the picker.
 - "In this project" header with path, file count and total size.
 - One merged list of the current project, grouped by day, newest first:
   - Local TaggedItems for this project, with phone thumbnail (`ContentResolver.loadThumbnail`), duration overlay, size, time and state: "Queued", "Uploading <pct>% · <route>" with progress bar, "On editing machine", "Failed · tap to retry".

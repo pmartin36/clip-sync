@@ -59,13 +59,13 @@ import dev.clipsync.ui.theme.Palette
 import dev.clipsync.ui.theme.TokenColors
 import dev.clipsync.ui.theme.WordmarkFont
 import dev.clipsync.status.StatusColumn
+import dev.clipsync.status.StatusText
 import dev.clipsync.status.WidgetAction
 
 private val HighlightFill = Color(0xFF1A1E24)
 private val TrackColor = Color(0xFF33383F)
 private val FileTileBorder = Color(0xFF2C3036)
 private val ChipScrim = Color(0x99000000)
-private const val PILL_ALPHA = 0.16f
 private val PlayBrush = Brush.linearGradient(listOf(Palette.PlayStart, Palette.PlayEnd))
 private val StopBrush = Brush.linearGradient(listOf(Palette.StopStart, Palette.StopEnd))
 
@@ -91,7 +91,7 @@ fun MainScreen(
     Box(Modifier.fillMaxSize().background(Palette.Background).systemBarsPadding()) {
         PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
-                item { AppBar(onSettings) }
+                item { AppBar(state.pill, onSettings) }
                 banner?.let { item { MediaBannerView(it, onBannerAction) } }
                 item { ModeCard(state, onPlay, onStop, onProject, onStatus) }
                 item { LibraryHeaderRow(state.library) }
@@ -149,12 +149,18 @@ private fun MediaBannerView(banner: MediaBanner, onBannerAction: (BannerAction) 
 }
 
 @Composable
-private fun AppBar(onSettings: () -> Unit) {
+private fun AppBar(pill: StatusText, onSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             MainCopy.TITLE.uppercase(), color = Palette.Text, fontSize = 16.sp, fontFamily = WordmarkFont,
             fontWeight = FontWeight.SemiBold, letterSpacing = 0.32.em, modifier = Modifier.weight(1f).padding(start = 4.dp),
         )
+        val pillColor = TokenColors.color(pill.color)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.size(6.dp).clip(CircleShape).background(pillColor))
+            Text(pill.text, color = pillColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+        Spacer(Modifier.width(4.dp))
         IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
             Icon(painterResource(R.drawable.ic_picker_settings), MainCopy.SETTINGS, tint = Palette.Text)
         }
@@ -168,45 +174,34 @@ private fun ModeCard(state: MainState, onPlay: () -> Unit, onStop: () -> Unit, o
         shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val on = state.modeOn
-                IconButton(
-                    onClick = if (on) onStop else onPlay,
-                    modifier = Modifier.size(64.dp).clip(CircleShape).background(if (on) StopBrush else PlayBrush),
-                ) {
-                    Icon(
-                        painterResource(if (on) R.drawable.ic_widget_stop else R.drawable.ic_widget_play),
-                        if (on) MainCopy.STOP_MODE else MainCopy.START_MODE,
-                        tint = Color.White,
-                        modifier = Modifier.size(if (on) 27.dp else 34.dp),
-                    )
-                }
-                Spacer(Modifier.width(15.dp))
-                Column(Modifier.weight(1f).clickable(onClick = onProject), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(state.projectHeading, color = Palette.Label, fontSize = 10.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.12.em)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(state.projectLabel, color = Palette.Text, fontSize = 17.sp, fontWeight = FontWeight.Medium,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        Icon(painterResource(R.drawable.ic_widget_chevron), null, tint = Palette.Muted, modifier = Modifier.size(16.dp))
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
-                Box(Modifier.width(1.dp).height(52.dp).background(Palette.Divider))
-                Spacer(Modifier.width(12.dp))
-                StatusColumnView(state.column, Modifier.weight(1f).clickable(enabled = state.statusAction != WidgetAction.NONE) {
-                    onStatus(state.statusAction)
-                })
-            }
-            val pillColor = TokenColors.color(state.pill.color)
-            Row(
-                Modifier.height(22.dp).clip(RoundedCornerShape(11.dp)).background(pillColor.copy(alpha = PILL_ALPHA)).padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            val on = state.modeOn
+            IconButton(
+                onClick = if (on) onStop else onPlay,
+                modifier = Modifier.size(64.dp).clip(CircleShape).background(if (on) StopBrush else PlayBrush),
             ) {
-                Box(Modifier.size(6.dp).clip(CircleShape).background(pillColor))
-                Text(state.pill.text, color = pillColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Icon(
+                    painterResource(if (on) R.drawable.ic_widget_stop else R.drawable.ic_widget_play),
+                    if (on) MainCopy.STOP_MODE else MainCopy.START_MODE,
+                    tint = Color.White,
+                    modifier = Modifier.size(if (on) 27.dp else 34.dp),
+                )
             }
+            Spacer(Modifier.width(15.dp))
+            Column(Modifier.weight(1f).clickable(onClick = onProject), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(state.projectHeading, color = Palette.Label, fontSize = 10.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.12.em)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(state.projectLabel, color = Palette.Text, fontSize = 17.sp, fontWeight = FontWeight.Medium,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Icon(painterResource(R.drawable.ic_widget_chevron), null, tint = Palette.Muted, modifier = Modifier.size(16.dp))
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Box(Modifier.width(1.dp).height(52.dp).background(Palette.Divider))
+            Spacer(Modifier.width(12.dp))
+            StatusColumnView(state.column, Modifier.weight(1f).clickable(enabled = state.statusAction != WidgetAction.NONE) {
+                onStatus(state.statusAction)
+            })
         }
     }
 }
