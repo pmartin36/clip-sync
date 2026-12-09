@@ -79,6 +79,9 @@ interface TaggedItemDao {
     @Query("UPDATE TaggedItem SET bytesUploaded = :bytesUploaded WHERE id = :id")
     suspend fun updateProgress(id: Long, bytesUploaded: Long)
 
+    @Query("SELECT COUNT(*) FROM TaggedItem WHERE project = :project AND state = 'DONE'")
+    fun countDoneInProject(project: String): Flow<Int>
+
     @Query("UPDATE TaggedItem SET sizeBytes = :sizeBytes WHERE id = :id")
     suspend fun updateSize(id: Long, sizeBytes: Long)
 

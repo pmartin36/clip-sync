@@ -55,7 +55,13 @@ class StatusRepository(
 
     private val memory: Flow<Memory> = combine(currentUpload, lastConnection, ::Memory)
 
-    val status: Flow<StatusSnapshot> = combine(
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val status: Flow<StatusSnapshot> get() = base.flatMapLatest { s ->
+        val project = s.project
+        if (project == null) flowOf(s) else items.countDoneInProject(project).map { s.copy(projectClipCount = it) }
+    }.distinctUntilChanged()
+
+    private val base: Flow<StatusSnapshot> = combine(
         sessionPart,
         combine(items.countPending(), items.countFailedFinal(), ::Pair),
         settings.currentProject,

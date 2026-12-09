@@ -8,7 +8,7 @@ Visual reference: `docs/mockups/*.dc.html` (HTML mockups; open in a browser or r
 
 | Mockup | Surface |
 |---|---|
-| `Main.dc.html` | Home screen widget, states 1 to 6 |
+| `Main.dc.html` | Home screen widget content per state (the layout is described under Widget below) |
 | `Picker.dc.html` | Project picker bottom sheet |
 | `Settings.dc.html` | Settings screen |
 | `Notification.dc.html` | Status bar icon and ongoing notification |
@@ -18,7 +18,7 @@ Copy, layout, states and colors in the mockups are requirements unless this spec
 
 ## Platform and stack
 
-- Kotlin, Jetpack Compose (Material 3), Jetpack Glance for the widget, Room, DataStore, WorkManager, SSHJ for SSH/SFTP.
+- Kotlin, Jetpack Compose (Material 3) with the Orbitron font (SIL OFL, `res/font/orbitron.ttf`, license in `assets/licenses/`), Jetpack Glance for the widget, Room, DataStore, WorkManager, SSHJ for SSH/SFTP.
 - `minSdk 31`, `compileSdk 36`, `targetSdk 36`. Application id `dev.clipsync`.
 - Gradle wrapper checked in. Android SDK at `~/Android/Sdk` (write `local.properties` with `sdk.dir`, gitignored). JDK 21 is installed. No system Gradle: bootstrap the wrapper by downloading a Gradle distribution into a temp dir.
 - Dark theme only. Palette from the mockups: background `#121417`, surface `#1C1F23`, text `#ECEEF0`, muted `#A3AAB2`, border `#3A3F46`, accent `#8AB0FF` (text on accent `#0E1420`), record red `#E5484D`, success `#5FD38D`, warning `#F5B971`, danger `#FF8A80`. Font: system default (Roboto) is acceptable in place of Inter.
@@ -73,7 +73,7 @@ All DAO methods live in the database task's `Daos.kt` so no later task edits it.
 
 All user-visible status strings come from one `StatusCopy` object (plain Kotlin, unit tested per state). No other file builds these strings. Inputs: mode on/off, blocked reason, queue counts, current upload percent and route, project, session start time, upload job state (none, waiting, running), gaveUp.
 
-Status line (widget line 2, main screen idle status, notification text except where the notification rule below says otherwise):
+Status line (notification text, except where the notification rule below says otherwise):
 
 | Mode | State | Text |
 |---|---|---|
@@ -87,7 +87,25 @@ Status line (widget line 2, main screen idle status, notification text except wh
 | any | HOST_KEY_CHANGED | `Uploads stopped · host key changed` |
 | off | pending, given up or no upload job scheduled | `<n> clips waiting · tap to sync` |
 
-Main screen mode card while on: `Recording since HH:MM · <n> tagged`. While off: the status line above.
+Status column (widget and main screen mode card): a main line, then either a sub line or a progress bar. `StatusCopy.statusColumn(view)` builds it; the first matching row wins. `<n>` is the session's tagged count, `<m>` the pending count, `<k>` the failed count. A red dot precedes the main line while the mode is on.
+
+| Mode | State | Main | Below |
+|---|---|---|---|
+| any | HOST_KEY_CHANGED | `Stopped` (danger) | `Host key changed` |
+| any | PAUSED_MOBILE_DATA | `<m> paused` (warning) | `Tap to upload` |
+| on | uploading | `<n> tagged` | progress bar |
+| off | uploading | `<m> queued` | progress bar |
+| on | NO_ROUTE | `<n> tagged` | `No connection` (warning) |
+| off | pending, given up or no upload job scheduled | `<m> waiting` (warning) | `Tap to sync` |
+| off | NO_ROUTE | `<m> queued` | `No connection` (warning) |
+| on | pending | `<n> tagged` | `<m> queued` |
+| off | pending | `<m> queued` | `Waiting to upload` |
+| on | failed | `<n> tagged` | `<k> failed` (danger) |
+| off | failed | `<k> failed` (danger) | `Open to retry` |
+| on | nothing pending | `<n> tagged` | check mark, `All uploaded` |
+| off | nothing pending | `<c> clips` (the current project's uploaded clip count) | check mark, `All uploaded` |
+
+Sub lines are muted unless marked. Tapping the status column: PAUSED_MOBILE_DATA runs Upload now, HOST_KEY_CHANGED opens Settings, the `Tap to sync` state runs Sync (on the main screen also whenever items are pending and no upload is running); otherwise the widget opens the main screen and the main screen does nothing.
 
 Notification: shown while the mode is on, and while an upload run is active with the mode off; removed otherwise. Title: mode on `YouTube mode on · <project>`; HOST_KEY_CHANGED with mode on `Uploads stopped · <project>` (text `Host key changed. Open settings to review.`); mode off with an upload running `Finishing uploads · <project>`. Notification text is the status line, except mode on while uploading, which names the file as in the mockup: `<n> tagged · uploading <displayName> · <pct>% · <route>`. Actions (max 3): mode on normal: Stop, Untag last, Change project; mode on PAUSED_MOBILE_DATA: Stop, Untag last, Upload now; mode on HOST_KEY_CHANGED: Open settings, Stop; mode off upload running: Stop sync.
 
@@ -106,7 +124,7 @@ Color per state: warning `#F5B971` for NO_ROUTE, PAUSED_MOBILE_DATA and clips wa
 - At app start (`Application.onCreate`), generate an ed25519 key pair if none exists.
 - Connections authenticate as the Settings username on the Settings port with that key. Store the private key in app-private storage. Expose the public key in OpenSSH one-line format with comment `clip-sync`.
 - Settings shows the public key with Copy (clipboard) and Share (share sheet) buttons.
-- Host key policy: trust on first use. The first successful connection stores the server's host key SHA256 fingerprint. Later connections on any address must present the same key. A mismatching key makes that address count as unreachable for routing. If every address that answered presented a mismatching key, the app enters the HOST_KEY_CHANGED state: uploads halt, the widget and notification show "Uploads stopped · host key changed", and Settings offers "Forget host key", which clears the trusted key so the next connection re-trusts. Forget host key also sets the blocked reason to NONE and, when items are pending, requests an upload, so the widget leaves the HOST_KEY_CHANGED state.
+- Host key policy: trust on first use. The first successful connection stores the server's host key SHA256 fingerprint. Later connections on any address must present the same key. A mismatching key makes that address count as unreachable for routing. If every address that answered presented a mismatching key, the app enters the HOST_KEY_CHANGED state: uploads halt, the widget shows "Stopped" over "Host key changed", the notification shows "Uploads stopped · host key changed", and Settings offers "Forget host key", which clears the trusted key so the next connection re-trusts. Forget host key also sets the blocked reason to NONE and, when items are pending, requests an upload, so the widget leaves the HOST_KEY_CHANGED state.
 
 ## Routing
 
@@ -114,7 +132,7 @@ Color per state: warning `#F5B971` for NO_ROUTE, PAUSED_MOBILE_DATA and clips wa
 - Report the route used by its label ("Primary" or "Backup") in the UI.
 - With no reachable address (NO_ROUTE), items stay QUEUED and the UI shows "waiting for connection". The upload job retries with exponential backoff (start 30 s, cap 5 min). With the mode on it keeps retrying. With the mode off it gives up once 10 minutes have passed with no successful connection, measured from the later of the first NO_ROUTE and the mode stopping; it then sets `gaveUp` and schedules nothing, and the UI shows `<n> clips waiting · tap to sync`. The give-up is applied by the first upload run after the 10 minutes, so it lands within one backoff interval (at most 5 minutes) of the mark when Android runs the job on time: with Unrestricted battery on, or the app in the active standby bucket. Without either, Android may defer that run (55 minutes was measured on the Pixel 10), and the UI keeps showing `<n> left · waiting for connection` until it runs. The app does not use exact alarms to force it. A successful connection, manual Sync and starting the mode clear `gaveUp` and `noRouteSince`.
 - Standby measured on the emulator (Android 16, simulated battery, one 50 MB clip per case, 60 minute cap): with Unrestricted battery on, a newly saved clip started uploading 4.6 to 5.3 s after it was saved in the active, working_set, frequent and rare buckets and under forced Doze. With it off, the upload started 4.8 s after saving in active and 4.7 s in frequent; in working_set and rare it had not started 60 minutes after saving, because Android did not run the app's content-trigger job (working_set: the ready job was held by job batching; rare: the job was out of standby quota). Each case was measured once. The app does not work around this deferral; the Settings helper for "Unrestricted battery" states it.
-- With no network at all, or a metered network without permission, the upload job waits on its WorkManager network constraint (no retries, no give-up). Eligibility is evaluated on every upload request and at the start of every run, so the state is visible even while the job waits. Eligibility sets or clears only PAUSED_MOBILE_DATA, sets NO_ROUTE when there is no network at all, never clears NO_ROUTE (only a successful connection does), and never replaces HOST_KEY_CHANGED (only Forget host key does). Only NO_ROUTE counts toward the give-up; upload failures after a successful connection retry with backoff based on the item's attempt count (30 s, 60 s, 120 s, ...) up to the 5-attempt limit. Network policy: upload only on unmetered networks unless "Allow uploads over mobile data" is on, or the user triggered the one-time "Upload now" (widget right button or notification), which allows metered networks until the current queue empties. On metered networks without permission, the state is PAUSED_MOBILE_DATA.
+- With no network at all, or a metered network without permission, the upload job waits on its WorkManager network constraint (no retries, no give-up). Eligibility is evaluated on every upload request and at the start of every run, so the state is visible even while the job waits. Eligibility sets or clears only PAUSED_MOBILE_DATA, sets NO_ROUTE when there is no network at all, never clears NO_ROUTE (only a successful connection does), and never replaces HOST_KEY_CHANGED (only Forget host key does). Only NO_ROUTE counts toward the give-up; upload failures after a successful connection retry with backoff based on the item's attempt count (30 s, 60 s, 120 s, ...) up to the 5-attempt limit. Network policy: upload only on unmetered networks unless "Allow uploads over mobile data" is on, or the user triggered the one-time "Upload now" (widget status area or notification), which allows metered networks until the current queue empties. On metered networks without permission, the state is PAUSED_MOBILE_DATA.
 
 ## Upload engine
 
@@ -135,7 +153,7 @@ Color per state: warning `#F5B971` for NO_ROUTE, PAUSED_MOBILE_DATA and clips wa
 - A MediaStore item is tagged when its `DATE_ADDED` falls inside a session window of the project, it is a video (or a photo when "Tag photos too" is on), and it is not in Exclusion.
 - Each content-URI trigger run reconciles and requests an upload if it tagged anything or anything tagged is still waiting to upload (a clip whose recording outlasted the engine's IS_PENDING wait is uploaded when its row is finished).
 - Reconciliation: on app start, each trigger run, each upload run and mode stop, query MediaStore for items in all session windows and insert any missing TaggedItems.
-- Untag (any item, from the main screen row menu) and Untag last (newest item of the active session, from widget and notification) share one operation: delete the TaggedItem row, add its mediaStoreId to Exclusion, and, if it was DONE, delete the remote file. If that remote delete fails, nothing changes locally. An in-flight upload stops through the engine's cancellation check above.
+- Untag (any item, from the main screen row menu) and Untag last (newest item of the active session, from the notification) share one operation: delete the TaggedItem row, add its mediaStoreId to Exclusion, and, if it was DONE, delete the remote file. If that remote delete fails, nothing changes locally. An in-flight upload stops through the engine's cancellation check above.
 - Auto-off: stop the mode automatically when no new item has been tagged for the configured delay, measured from the later of session start and the last tag. "Never" disables it. Every mode start, stop and project change first enforces any passed deadline, closing the session with endedAt set to the deadline, so clips recorded after it are never tagged.
 - Changing project while the mode is on closes the current session and opens a new one for the new project.
 
@@ -149,19 +167,16 @@ Color per state: warning `#F5B971` for NO_ROUTE, PAUSED_MOBILE_DATA and clips wa
 
 - Adaptive launcher icon: a blue-to-violet gradient (`#2F7BFF` top left to `#7B4DFF` bottom right) with a soft white highlight on the top half, and a white sync-play glyph (two sync arrows around a play button with a clear gap between them) filling about 85% of the visible circle. A monochrome layer with the same glyph provides the themed icon.
 
-## Widget (Glance, 4×1)
+## Widget (Glance, 3×1)
 
-Layout and states as in `Main.dc.html` (states 1 to 6) plus state 7:
+Default size 3×1 (`minWidth` 180dp), dark surface with 28dp corners. A small `CLIP SYNC` wordmark in Orbitron (letter-spaced, label gray) sits at the top center, drawn as a vector so the launcher needs no font. Below it, one row:
 
-1. Off, idle: play button, project name with chevron, "All clips uploaded". No right button.
-2. Recording, uploading: red stop button, "<n> tagged · uploading <pct>% · <route>", thin progress bar, right button Untag last (undo-arrow icon).
-3. Recording, no route: "<n> tagged · waiting for connection" in warning color, right button Untag last.
-4. Off, finishing uploads: play button, "<n> left · <pct>% · <route>", progress bar, no right button.
-5. Paused on mobile data: "<n> clips paused · on mobile data" in warning color, right button Upload now (up-arrow icon).
-6. Host key changed: "Uploads stopped · host key changed" in danger color, right button with warning icon that opens Settings.
-7. Off, clips waiting: "<n> clips waiting · tap to sync" in warning color, right button Sync (up-arrow icon, same style as Upload now).
+- Play/stop: a 60dp circle with a gradient, play `#2F7BFF` to `#7B4DFF`, stop `#FF5A5F` to `#D6336C`, with a white icon.
+- Project column (half the remaining width): a letter-spaced `PROJECT` label over the project name with a chevron. A long name ellipsizes and keeps the chevron.
+- A thin vertical divider.
+- Status column (the other half): the status column from Status copy.
 
-- Play opens an invisible `StartModeActivity` that starts the mode and then opens the camera in video mode (`MediaStore.INTENT_ACTION_VIDEO_CAMERA`), or opens the picker when there is no current project. Stop stops the mode through the app's broadcast receiver. Tapping the project name opens the picker. Tapping anywhere else on the widget, outside its buttons, opens the main screen.
+- Play opens an invisible `StartModeActivity` that starts the mode and then opens the camera in video mode (`MediaStore.INTENT_ACTION_VIDEO_CAMERA`), or opens the picker when there is no current project. Stop stops the mode through the app's broadcast receiver. Tapping the project name opens the picker. Tapping the status column does what Status copy says. Tapping anywhere else on the widget, outside its buttons, opens the main screen.
 - Long-press reconfigure (`widgetFeatures="reconfigurable|configuration_optional"` with a configure activity) opens Settings; placing the widget skips the configure screen. The configure activity is declared `exported="true"` with an `android.appwidget.action.APPWIDGET_CONFIGURE` intent filter.
 
 ## Project picker
@@ -177,15 +192,17 @@ Bottom sheet over the home screen, as in `Picker.dc.html`. Implemented as a sepa
 
 As in `Home.dc.html`:
 
-- App bar "Clip Sync" with a settings gear.
-- Mode card: play/stop (play that starts the mode also opens the camera in video mode), project name with chevron (opens the picker), status line ("Recording since HH:MM · <n> tagged" or idle status), a Sync button when items are pending and no upload is running, connection pill.
+The main screen uses the widget's styling.
+
+- App bar: `CLIP SYNC` in Orbitron SemiBold (16sp, letter-spaced) with a settings gear.
+- Mode card: the widget's row at a larger size (64dp gradient play/stop, `PROJECT` label over the project name and chevron, divider, status column). Play that starts the mode also opens the camera in video mode; the project name opens the picker. The connection pill sits below the row.
 - "In this project" header with path, file count and total size.
 - One merged list of the current project, grouped by day, newest first:
   - Local TaggedItems for this project, with phone thumbnail (`ContentResolver.loadThumbnail`), duration overlay, size, time and state: "Queued", "Uploading <pct>% · <route>" with progress bar, "On editing machine", "Failed · tap to retry".
   - Remote files from an SFTP listing of the project folder. A remote file matching a local item by name and size merges into that row. Remote-only files show a file icon and "Only on editing machine". Ignore `.part` files in the listing.
   - The remote listing refreshes on screen open, on pull-to-refresh, and after each upload completes. Offline, show local items only, with the listing marked as last refreshed at a time.
 - Row overflow menu: Untag (local items), Retry (failed), Delete from editing machine (any remote file, behind a confirmation dialog naming the file).
-- "Add clips" extended FAB opens the gallery.
+- An "Add clips" button with the play gradient, bottom right, opens the gallery.
 
 ## Gallery (Add clips)
 

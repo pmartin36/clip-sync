@@ -18,7 +18,7 @@ Logic lives in plain Kotlin classes with JVM unit tests (Robolectric where a `Co
 
 ## Colors
 
-One function maps `ColorToken` to a `Palette` color (`WARNING` → Warning, `DANGER` → Danger, `SUCCESS` → Success, `ACCENT` → Accent, `MUTED` → Muted), used by the widget, picker and Settings. No other file maps tokens to colors.
+One function maps `ColorToken` to a `Palette` color (`WARNING` → Warning, `DANGER` → Danger, `SUCCESS` → Success, `ACCENT` → Accent, `MUTED` → Muted, `TEXT` → Text), used by the widget, picker and Settings. No other file maps tokens to colors.
 
 ## Remote operations
 
@@ -30,13 +30,13 @@ One function maps `ColorToken` to a `Palette` color (`WARNING` → Warning, `DAN
 
 `Commands` gains `setAllowMobileData(on)`: writes the setting, then `uploadScheduler.requiredNetworkChanged()`. Screens change the current project only through `Commands.changeProject`, tag photos through `Commands.setTagPhotos`, and auto-off through `Commands.setAutoOffDelay`.
 
-## Widget (Glance, 4x1)
+## Widget (Glance, 3x1)
 
 Layout and states as in `docs/mockups/Main.dc.html`, plus state 7 from `docs/spec.md` (Off, clips waiting: Sync button). Left: a round play button (mode off, accent) or red stop button (mode on, `#E5484D`). Middle: line 1 the project name with a chevron, line 2 the `StatusCopy.statusLine` text in its token color, and a thin progress bar while an upload is current. Right: the contextual button, or nothing.
 
-- `StatusCopy` gains `widgetAction(view): WidgetAction` (NONE, UNTAG_LAST, UPLOAD_NOW, OPEN_SETTINGS, SYNC): HOST_KEY_CHANGED → OPEN_SETTINGS; PAUSED_MOBILE_DATA → UPLOAD_NOW; mode on → UNTAG_LAST; mode off showing `<n> clips waiting · tap to sync` → SYNC; otherwise NONE. It also gains `projectLabel(view)`: the project name, or `Choose project` when there is none.
-- `WidgetModel.from(view, copy)` (pure, package `widget/`) builds everything the widget renders: mode on/off, project label, status text and color token, progress percent or none, right action. Progress is floored to a 10-point step before the text is built, so the widget shows `uploading 60%` from 60 to 69 percent.
-- Taps: play → `StartModeActivity` (starts the mode, then opens the camera in video mode), except with no current project, where play opens the picker; stop → `STOP_MODE`; project name → picker; UNTAG_LAST, UPLOAD_NOW, SYNC → the matching broadcast; OPEN_SETTINGS (warning icon) → Settings; anywhere else on the widget → the main screen. Only `StartModeActivity`, the picker, Settings and the main screen open an activity.
+- `StatusCopy` gains `widgetAction(view): WidgetAction` (NONE, UPLOAD_NOW, OPEN_SETTINGS, SYNC): HOST_KEY_CHANGED → OPEN_SETTINGS; PAUSED_MOBILE_DATA → UPLOAD_NOW; mode off with clips waiting → SYNC; otherwise NONE. It also gains `projectLabel(view)` (the project name, or `Choose project` when there is none), `projectHeading()` (`PROJECT`) and `statusColumn(view): StatusColumn` (main text, sub text or none, progress percent or none, recording dot, check mark) per the status column table in `docs/spec.md`. `StatusSnapshot.projectClipCount` (DONE items in the current project, from `TaggedItemDao.countDoneInProject`) feeds the idle `<c> clips` line.
+- `WidgetModel.from(view, copy)` (pure, package `widget/`) builds everything the widget renders: mode on/off, project heading and label, the status column, and the status action. Progress is floored to a 10-point step, so the bar moves in 10-point steps.
+- Taps: play → `StartModeActivity` (starts the mode, then opens the camera in video mode), except with no current project, where play opens the picker; stop → `STOP_MODE`; project column → picker; status column: UPLOAD_NOW, SYNC → the matching broadcast, OPEN_SETTINGS → Settings, NONE → the main screen; anywhere else on the widget → the main screen. Only `StartModeActivity`, the picker, Settings and the main screen open an activity.
 - `WidgetRefresher` (package `widget/`) follows `StatusRepository.view`, maps each value through `WidgetModel.from`, and calls Glance `updateAll` only when the model changes. It is the only caller of `updateAll`/`update` for the widget. `StartupSequence` starts it next to the notification refresher. `ClipWidget.provideGlance` builds its model from the current `status.view` value, so a widget redrawn by the system after a reboot or on placement is correct without the refresher.
 - `WidgetConfigureActivity` sets `RESULT_OK` with the widget id, opens Settings and finishes. Placing the widget skips it (`configuration_optional`); long-press reconfigure opens Settings.
 
@@ -53,7 +53,7 @@ Layout and states as in `docs/mockups/Main.dc.html`, plus state 7 from `docs/spe
 
 ## Settings
 
-`SettingsActivity`, as in `docs/mockups/Settings.dc.html`, with a Back button in the app bar. Opened from the picker gear, the notification, the widget host-key button and widget reconfigure.
+`SettingsActivity`, as in `docs/mockups/Settings.dc.html`, with a Back button in the app bar. Opened from the picker gear, the notification, the widget status column in the host-key state and widget reconfigure.
 
 - Editing machine: Username, Projects folder (helper `Each subfolder is a project.`).
 - Addresses: `IP / hostname` (required) and `Backup IP / hostname (optional)` with helper `Tried when the first doesn't answer, e.g. a Tailscale name.` Stored through `setAddresses` as `[Address("Primary", host)]`, plus `Address("Backup", host)` when the backup is not blank. Existing stored addresses load into the two fields by position. A blank `IP / hostname` shows `IP / hostname is required` and the stored addresses stay as they were. SSH port (1 to 65535; anything else shows `Port must be 1 to 65535` and is not saved). Text fields save when they lose focus and when the screen stops.
@@ -71,9 +71,9 @@ Layout and states as in `docs/mockups/Main.dc.html`, plus state 7 from `docs/spe
 
 Pixel 10, Android 17, `~/Android/Sdk/platform-tools/adb`. SSH target: a throwaway user-level `sshd` on port 2222 with its own config, host key, AuthorizedKeysFile and folder, reached with `adb reverse tcp:2222 tcp:2222`; the user's `~/.ssh` and the system sshd are never touched. Taps are driven with `adb shell input` at coordinates read from `adb shell uiautomator dump`. Screenshots with `adb exec-out screencap -p`. Evidence under `.agent_handoffs/clip-sync-m3-screens/<task>/evidence/`, each screenshot compared against its mockup for copy, layout and state colors, with differences listed.
 
-1. The widget is on the home screen (via `pinWidget=true` and tapping the launcher's add button). Screenshots of states 1 to 7, driven by real uploads to the throwaway sshd and the existing `reason`, `forceGiveUp` and `mode` hooks.
+1. The widget is on the home screen (via `pinWidget=true` and tapping the launcher's add button). Screenshots of each status column state, driven by real uploads to the throwaway sshd and the existing `reason`, `forceGiveUp` and `mode` hooks.
 2. Tapping play starts the mode (notification appears, widget turns red) without opening an activity; tapping stop stops it. With no current project, play opens the picker.
 3. Tapping the project name opens the picker sheet over the home screen (screenshot), and the main screen does not appear in recents. Creating a project with the sshd up makes the folder on the sshd side and switches the widget to it. With the sshd stopped, creating a project switches to it, and the folder appears with the first upload after the sshd is back.
-4. The widget's host-key button opens Settings. Widget reconfigure (`am start` of the configure activity with a widget id) opens Settings.
+4. Tapping the widget's status column in the host-key state opens Settings. Widget reconfigure (`am start` of the configure activity with a widget id) opens Settings.
 5. Settings screenshot compared with the mockup. Test connection with Primary pointing at the sshd and Backup at an unreachable address shows Primary reachable with latency, Backup not reachable, and the folder writable. Share opens the share sheet (screenshot). `Turn on` opens the system battery dialog (screenshot); the test dismisses it without accepting.
 6. Toggling mobile data while an upload waits on Wi-Fi reschedules it (job state from `dumpStatus` before and after).

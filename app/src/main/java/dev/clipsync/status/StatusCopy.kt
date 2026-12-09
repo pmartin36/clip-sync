@@ -42,26 +42,47 @@ class StatusCopy(private val formatters: Formatters) {
         return when {
             s.blockedReason == BlockedReason.HOST_KEY_CHANGED -> WidgetAction.OPEN_SETTINGS
             s.blockedReason == BlockedReason.PAUSED_MOBILE_DATA -> WidgetAction.UPLOAD_NOW
-            s.modeOn -> WidgetAction.UNTAG_LAST
             clipsWaiting(s) -> WidgetAction.SYNC
             else -> WidgetAction.NONE
         }
     }
+
+    fun statusColumn(view: StatusView): StatusColumn {
+        val s = view.snapshot
+        val on = s.modeOn
+        val tagged = StatusText("${s.sessionTaggedCount} tagged", ColorToken.TEXT)
+        val queued = StatusText("${s.pendingCount} queued", ColorToken.TEXT)
+        fun col(main: StatusText, sub: StatusText?, dot: Boolean = false, check: Boolean = false, pct: Int? = null) =
+            StatusColumn(main, sub, pct, dot, check)
+        val noConnection = StatusText("No connection", ColorToken.WARNING)
+        return when {
+            s.blockedReason == BlockedReason.HOST_KEY_CHANGED ->
+                col(StatusText("Stopped", ColorToken.DANGER), StatusText("Host key changed", ColorToken.MUTED))
+            s.blockedReason == BlockedReason.PAUSED_MOBILE_DATA ->
+                col(StatusText("${s.pendingCount} paused", ColorToken.WARNING), StatusText("Tap to upload", ColorToken.MUTED))
+            s.currentUpload != null -> col(if (on) tagged else queued, null, dot = on, pct = view.progress?.percent ?: 0)
+            on && s.blockedReason == BlockedReason.NO_ROUTE -> col(tagged, noConnection, dot = true)
+            clipsWaiting(s) ->
+                col(StatusText("${s.pendingCount} waiting", ColorToken.WARNING), StatusText("Tap to sync", ColorToken.MUTED))
+            !on && s.blockedReason == BlockedReason.NO_ROUTE -> col(queued, noConnection)
+            on && s.pendingCount > 0 -> col(tagged, StatusText("${s.pendingCount} queued", ColorToken.MUTED), dot = true)
+            !on && s.pendingCount > 0 -> col(queued, StatusText("Waiting to upload", ColorToken.MUTED))
+            on && s.failedCount > 0 -> col(tagged, StatusText("${s.failedCount} failed", ColorToken.DANGER), dot = true)
+            s.failedCount > 0 ->
+                col(StatusText("${s.failedCount} failed", ColorToken.DANGER), StatusText("Open to retry", ColorToken.MUTED))
+            on -> col(tagged, StatusText("All uploaded", ColorToken.MUTED), dot = true, check = true)
+            else -> col(StatusText(formatters.clipCount(s.projectClipCount), ColorToken.TEXT),
+                StatusText("All uploaded", ColorToken.MUTED), check = true)
+        }
+    }
+
+    fun projectHeading(): String = "PROJECT"
 
     fun projectLabel(view: StatusView): String = view.snapshot.project ?: "Choose project"
 
     private fun clipsWaiting(s: StatusSnapshot): Boolean =
         !s.modeOn && s.currentUpload == null && s.pendingCount > 0 &&
             (s.gaveUp || s.syncRunState == SyncRunState.NONE)
-
-    fun modeCard(view: StatusView): StatusText {
-        val s = view.snapshot
-        val start = s.sessionStartMillis
-        if (s.modeOn && start != null) {
-            return StatusText("Recording since ${formatters.time(start)} · ${s.sessionTaggedCount} tagged", ColorToken.MUTED)
-        }
-        return statusLine(view)
-    }
 
     fun notificationVisible(view: StatusView): Boolean =
         view.snapshot.modeOn || view.snapshot.syncRunState == SyncRunState.RUNNING

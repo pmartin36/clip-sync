@@ -50,12 +50,6 @@ class StatusCopyTest {
     @Test fun ruleOnAllUploaded() = line(view(on = true, n = 3), "3 tagged · all uploaded", MUTED)
     @Test fun ruleOffAllUploaded() = line(view(), "All clips uploaded", MUTED)
 
-    @Test fun modeCardOn() {
-        val start = ZonedDateTime.parse("2026-12-04T14:05:00+01:00[Europe/Berlin]").toInstant().toEpochMilli()
-        assertEquals(StatusText("Recording since 14:05 · 3 tagged", MUTED), copy.modeCard(view(on = true, n = 3, start = start)))
-    }
-    @Test fun modeCardOff() = assertEquals(StatusText("2 queued", MUTED), copy.modeCard(view(m = 2, run = SyncRunState.WAITING)))
-
     @Test fun visibleModeOn() = assertEquals(true, copy.notificationVisible(view(on = true)))
     @Test fun visibleOffRunning() = assertEquals(true, copy.notificationVisible(view(run = SyncRunState.RUNNING)))
     @Test fun hiddenOffWaiting() = assertEquals(false, copy.notificationVisible(view(run = SyncRunState.WAITING)))
@@ -107,11 +101,11 @@ class StatusCopyTest {
     @Test fun widgetHostKeyModeOff() = action(view(blocked = HOST_KEY_CHANGED, m = 4, run = SyncRunState.NONE), WidgetAction.OPEN_SETTINGS)
     @Test fun widgetPausedModeOn() = action(view(on = true, blocked = PAUSED_MOBILE_DATA, m = 3), WidgetAction.UPLOAD_NOW)
     @Test fun widgetPausedModeOff() = action(view(blocked = PAUSED_MOBILE_DATA, m = 3), WidgetAction.UPLOAD_NOW)
-    @Test fun widgetModeOnUploading() = action(view(on = true, n = 3, upload = up, pct = 10), WidgetAction.UNTAG_LAST)
-    @Test fun widgetModeOnNoRoute() = action(view(on = true, blocked = NO_ROUTE, n = 3), WidgetAction.UNTAG_LAST)
-    @Test fun widgetModeOnQueued() = action(view(on = true, n = 3, m = 2), WidgetAction.UNTAG_LAST)
-    @Test fun widgetModeOnFailed() = action(view(on = true, n = 3, k = 1), WidgetAction.UNTAG_LAST)
-    @Test fun widgetModeOnAllUploaded() = action(view(on = true, n = 3), WidgetAction.UNTAG_LAST)
+    @Test fun widgetModeOnUploadingIsNone() = action(view(on = true, n = 3, upload = up, pct = 10), WidgetAction.NONE)
+    @Test fun widgetModeOnNoRouteIsNone() = action(view(on = true, blocked = NO_ROUTE, n = 3), WidgetAction.NONE)
+    @Test fun widgetModeOnQueuedIsNone() = action(view(on = true, n = 3, m = 2), WidgetAction.NONE)
+    @Test fun widgetModeOnFailedIsNone() = action(view(on = true, n = 3, k = 1), WidgetAction.NONE)
+    @Test fun widgetModeOnAllUploadedIsNone() = action(view(on = true, n = 3), WidgetAction.NONE)
     @Test fun widgetSyncRunNone() = action(view(m = 5, run = SyncRunState.NONE), WidgetAction.SYNC)
     @Test fun widgetSyncGaveUp() = action(view(m = 5, run = SyncRunState.WAITING, gaveUp = true), WidgetAction.SYNC)
     @Test fun widgetOffIdleIsNone() = action(view(), WidgetAction.NONE)
@@ -119,6 +113,32 @@ class StatusCopyTest {
     @Test fun widgetOffQueuedWaitingIsNone() = action(view(m = 2, run = SyncRunState.WAITING), WidgetAction.NONE)
     @Test fun widgetOffNoRouteIsNone() = action(view(blocked = NO_ROUTE, m = 5, run = SyncRunState.WAITING), WidgetAction.NONE)
     @Test fun widgetOffFailedIsNone() = action(view(k = 2), WidgetAction.NONE)
+
+    private fun column(v: StatusView, main: StatusText, sub: StatusText?, pct: Int? = null, dot: Boolean = false, check: Boolean = false) =
+        assertEquals(StatusColumn(main, sub, pct, dot, check), copy.statusColumn(v))
+    @Test fun columnHostKey() = column(view(on = true, blocked = HOST_KEY_CHANGED, n = 2, upload = up, pct = 5), StatusText("Stopped", DANGER), StatusText("Host key changed", MUTED))
+    @Test fun columnPaused() = column(view(blocked = PAUSED_MOBILE_DATA, m = 4, upload = up), StatusText("4 paused", WARNING), StatusText("Tap to upload", MUTED))
+    @Test fun columnOnUploading() = column(view(on = true, n = 3, m = 2, upload = up, pct = 42), StatusText("3 tagged", TEXT), null, pct = 42, dot = true)
+    @Test fun columnOffUploading() = column(view(m = 2, upload = up, pct = 42), StatusText("2 queued", TEXT), null, pct = 42)
+    @Test fun columnUploadWithoutProgressIsZero() = column(view(m = 2, upload = up), StatusText("2 queued", TEXT), null, pct = 0)
+    @Test fun columnOnNoRoute() = column(view(on = true, blocked = NO_ROUTE, n = 3, m = 2), StatusText("3 tagged", TEXT), StatusText("No connection", WARNING), dot = true)
+    @Test fun columnTapToSync() = column(view(m = 5, run = SyncRunState.NONE), StatusText("5 waiting", WARNING), StatusText("Tap to sync", MUTED))
+    @Test fun columnTapToSyncGaveUp() = column(view(m = 5, gaveUp = true), StatusText("5 waiting", WARNING), StatusText("Tap to sync", MUTED))
+    @Test fun columnOffNoRoute() = column(view(blocked = NO_ROUTE, m = 5), StatusText("5 queued", TEXT), StatusText("No connection", WARNING))
+    @Test fun columnOnQueued() = column(view(on = true, n = 3, m = 2), StatusText("3 tagged", TEXT), StatusText("2 queued", MUTED), dot = true)
+    @Test fun columnOffQueued() = column(view(m = 2), StatusText("2 queued", TEXT), StatusText("Waiting to upload", MUTED))
+    @Test fun columnOnFailed() = column(view(on = true, n = 3, k = 2), StatusText("3 tagged", TEXT), StatusText("2 failed", DANGER), dot = true)
+    @Test fun columnOffFailed() = column(view(k = 2), StatusText("2 failed", DANGER), StatusText("Open to retry", MUTED))
+    @Test fun columnOnAllUploaded() = column(view(on = true, n = 3), StatusText("3 tagged", TEXT), StatusText("All uploaded", MUTED), dot = true, check = true)
+    @Test fun columnOffAllUploadedCountsProjectClips() {
+        val v = view().let { it.copy(snapshot = it.snapshot.copy(projectClipCount = 21)) }
+        column(v, StatusText("21 clips", TEXT), StatusText("All uploaded", MUTED), check = true)
+    }
+    @Test fun columnOffOneClip() {
+        val v = view().let { it.copy(snapshot = it.snapshot.copy(projectClipCount = 1)) }
+        column(v, StatusText("1 clip", TEXT), StatusText("All uploaded", MUTED), check = true)
+    }
+    @Test fun projectHeadingText() = assertEquals("PROJECT", copy.projectHeading())
 
     @Test fun projectLabelName() = assertEquals("ep3", copy.projectLabel(view()))
     @Test fun projectLabelNone() = assertEquals("Choose project", copy.projectLabel(view(project = null)))

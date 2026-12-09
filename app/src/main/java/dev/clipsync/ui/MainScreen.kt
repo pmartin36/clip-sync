@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,7 +27,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -42,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -49,17 +51,23 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.clipsync.R
 import dev.clipsync.platform.Thumbnails
 import dev.clipsync.ui.theme.Palette
 import dev.clipsync.ui.theme.TokenColors
+import dev.clipsync.ui.theme.WordmarkFont
+import dev.clipsync.status.StatusColumn
+import dev.clipsync.status.WidgetAction
 
 private val HighlightFill = Color(0xFF1A1E24)
 private val TrackColor = Color(0xFF33383F)
 private val FileTileBorder = Color(0xFF2C3036)
 private val ChipScrim = Color(0x99000000)
 private const val PILL_ALPHA = 0.16f
+private val PlayBrush = Brush.linearGradient(listOf(Palette.PlayStart, Palette.PlayEnd))
+private val StopBrush = Brush.linearGradient(listOf(Palette.StopStart, Palette.StopEnd))
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -70,7 +78,7 @@ fun MainScreen(
     onPlay: () -> Unit,
     onStop: () -> Unit,
     onProject: () -> Unit,
-    onSync: () -> Unit,
+    onStatus: (WidgetAction) -> Unit,
     onRefresh: () -> Unit,
     onRowTap: (LibraryRow) -> Unit,
     onAction: (LibraryRow, RowAction) -> Unit,
@@ -85,7 +93,7 @@ fun MainScreen(
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
                 item { AppBar(onSettings) }
                 banner?.let { item { MediaBannerView(it, onBannerAction) } }
-                item { ModeCard(state, onPlay, onStop, onProject, onSync) }
+                item { ModeCard(state, onPlay, onStop, onProject, onStatus) }
                 item { LibraryHeaderRow(state.library) }
                 state.library.note?.let { note ->
                     item {
@@ -102,14 +110,14 @@ fun MainScreen(
                 }
             }
         }
-        ExtendedFloatingActionButton(
-            onClick = onAddClips,
-            containerColor = Palette.Accent,
-            contentColor = Palette.OnAccent,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 24.dp),
+        Row(
+            Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 24.dp).height(56.dp)
+                .clip(RoundedCornerShape(16.dp)).background(PlayBrush).clickable(onClick = onAddClips)
+                .padding(start = 16.dp, end = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(painterResource(R.drawable.ic_main_add), null, tint = Palette.OnAccent, modifier = Modifier.size(20.dp))
-            Text(MainCopy.ADD_CLIPS, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
+            Icon(painterResource(R.drawable.ic_main_add), null, tint = Color.White, modifier = Modifier.size(20.dp))
+            Text(MainCopy.ADD_CLIPS, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
         }
     }
     state.deletePrompt?.let { prompt ->
@@ -143,7 +151,10 @@ private fun MediaBannerView(banner: MediaBanner, onBannerAction: (BannerAction) 
 @Composable
 private fun AppBar(onSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(64.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(MainCopy.TITLE, color = Palette.Text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text(
+            MainCopy.TITLE.uppercase(), color = Palette.Text, fontSize = 16.sp, fontFamily = WordmarkFont,
+            fontWeight = FontWeight.SemiBold, letterSpacing = 0.32.em, modifier = Modifier.weight(1f).padding(start = 4.dp),
+        )
         IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
             Icon(painterResource(R.drawable.ic_picker_settings), MainCopy.SETTINGS, tint = Palette.Text)
         }
@@ -151,34 +162,41 @@ private fun AppBar(onSettings: () -> Unit) {
 }
 
 @Composable
-private fun ModeCard(state: MainState, onPlay: () -> Unit, onStop: () -> Unit, onProject: () -> Unit, onSync: () -> Unit) {
+private fun ModeCard(state: MainState, onPlay: () -> Unit, onStop: () -> Unit, onProject: () -> Unit, onStatus: (WidgetAction) -> Unit) {
     Surface(
         color = Palette.Surface,
         shape = RoundedCornerShape(28.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 val on = state.modeOn
                 IconButton(
                     onClick = if (on) onStop else onPlay,
-                    modifier = Modifier.size(64.dp).clip(CircleShape).background(if (on) Palette.Record else Palette.Accent),
+                    modifier = Modifier.size(64.dp).clip(CircleShape).background(if (on) StopBrush else PlayBrush),
                 ) {
                     Icon(
                         painterResource(if (on) R.drawable.ic_widget_stop else R.drawable.ic_widget_play),
                         if (on) MainCopy.STOP_MODE else MainCopy.START_MODE,
-                        tint = if (on) Color.White else Palette.OnAccent,
+                        tint = Color.White,
+                        modifier = Modifier.size(if (on) 27.dp else 34.dp),
                     )
                 }
-                Column(Modifier.weight(1f)) {
-                    Row(Modifier.clickable(onClick = onProject), verticalAlignment = Alignment.CenterVertically) {
-                        Text(state.projectLabel, color = Palette.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+                Spacer(Modifier.width(15.dp))
+                Column(Modifier.weight(1f).clickable(onClick = onProject), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(state.projectHeading, color = Palette.Label, fontSize = 10.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.12.em)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(state.projectLabel, color = Palette.Text, fontSize = 17.sp, fontWeight = FontWeight.Medium,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                        Icon(painterResource(R.drawable.ic_widget_chevron), null, tint = Palette.Muted)
+                        Icon(painterResource(R.drawable.ic_widget_chevron), null, tint = Palette.Muted, modifier = Modifier.size(16.dp))
                     }
-                    Text(state.statusLine.text, color = TokenColors.color(state.statusLine.color), fontSize = 13.sp)
                 }
-                if (state.showSync) TextButton(onClick = onSync) { Text(MainCopy.SYNC) }
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.width(1.dp).height(52.dp).background(Palette.Divider))
+                Spacer(Modifier.width(12.dp))
+                StatusColumnView(state.column, Modifier.weight(1f).clickable(enabled = state.statusAction != WidgetAction.NONE) {
+                    onStatus(state.statusAction)
+                })
             }
             val pillColor = TokenColors.color(state.pill.color)
             Row(
@@ -188,6 +206,33 @@ private fun ModeCard(state: MainState, onPlay: () -> Unit, onStop: () -> Unit, o
             ) {
                 Box(Modifier.size(6.dp).clip(CircleShape).background(pillColor))
                 Text(state.pill.text, color = pillColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusColumnView(col: StatusColumn, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (col.recordingDot) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(Palette.Record))
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(col.main.text, color = TokenColors.color(col.main.color), fontSize = 17.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        }
+        val pct = col.progressPercent
+        val sub = col.sub
+        if (pct != null) {
+            LinearProgressIndicator(progress = { pct / 100f }, color = Palette.Accent, trackColor = TrackColor,
+                modifier = Modifier.fillMaxWidth().padding(top = 5.dp))
+        } else if (sub != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (col.check) {
+                    Icon(painterResource(R.drawable.ic_picker_check), null, tint = Palette.Success, modifier = Modifier.size(12.dp))
+                    Spacer(Modifier.width(4.dp))
+                }
+                Text(sub.text, color = TokenColors.color(sub.color), fontSize = 12.sp, maxLines = 1)
             }
         }
     }

@@ -111,9 +111,10 @@ class ManifestTest {
     }
 
     @Test
-    fun widgetInfoIsFourByOneReconfigurable() {
+    fun widgetInfoIsThreeByOneReconfigurable() {
         val info = parse("src/main/res/xml/clip_widget_info.xml").documentElement
-        assertEquals("4", info.attr("targetCellWidth"))
+        assertEquals("3", info.attr("targetCellWidth"))
+        assertEquals("180dp", info.attr("minWidth"))
         assertEquals("1", info.attr("targetCellHeight"))
         val features = info.attr("widgetFeatures").split("|")
         assertTrue("reconfigurable" in features)

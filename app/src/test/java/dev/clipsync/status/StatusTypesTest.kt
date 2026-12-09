@@ -42,10 +42,11 @@ class StatusTypesTest {
     @Test fun enumConstantsInOrder() {
         assertEquals(listOf("NONE", "NO_ROUTE", "PAUSED_MOBILE_DATA", "HOST_KEY_CHANGED"), BlockedReason.entries.map { it.name })
         assertEquals(listOf("NONE", "WAITING", "RUNNING"), SyncRunState.entries.map { it.name })
-        assertEquals(listOf("WARNING", "DANGER", "SUCCESS", "ACCENT", "MUTED"), ColorToken.entries.map { it.name })
+        assertEquals(listOf("WARNING", "DANGER", "SUCCESS", "ACCENT", "MUTED", "TEXT"), ColorToken.entries.map { it.name })
         assertEquals(
             listOf("STOP", "UNTAG_LAST", "CHANGE_PROJECT", "UPLOAD_NOW", "OPEN_SETTINGS", "STOP_SYNC"),
             NotificationAction.entries.map { it.name },
         )
+        assertEquals(listOf("NONE", "UPLOAD_NOW", "OPEN_SETTINGS", "SYNC"), WidgetAction.entries.map { it.name })
     }
 }

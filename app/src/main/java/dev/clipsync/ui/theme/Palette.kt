@@ -14,4 +14,10 @@ object Palette {
     val Success = Color(0xFF5FD38D)
     val Warning = Color(0xFFF5B971)
     val Danger = Color(0xFFFF8A80)
+    val Label = Color(0xFF7E868F)
+    val Divider = Color(0xFF2C3036)
+    val PlayStart = Color(0xFF2F7BFF)
+    val PlayEnd = Color(0xFF7B4DFF)
+    val StopStart = Color(0xFFFF5A5F)
+    val StopEnd = Color(0xFFD6336C)
 }

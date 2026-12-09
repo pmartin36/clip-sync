@@ -56,7 +56,7 @@ class WidgetModelCurrentTest {
         val m = WidgetModel.current(repo, copy)
         assertTrue(m.modeOn)
         assertEquals(WidgetAction.UPLOAD_NOW, m.action)
-        assertEquals(ColorToken.WARNING, m.status.color)
+        assertEquals(ColorToken.WARNING, m.column.main.color)
         assertNull(m.progressPercent)
     }
 

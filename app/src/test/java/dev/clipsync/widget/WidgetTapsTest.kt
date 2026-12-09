@@ -8,10 +8,10 @@ import dev.clipsync.commands.CommandReceiver
 import dev.clipsync.picker.PickerActivity
 import dev.clipsync.settings.SettingsActivity
 import dev.clipsync.status.ColorToken
+import dev.clipsync.status.StatusColumn
 import dev.clipsync.status.StatusText
 import dev.clipsync.status.WidgetAction
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,16 +23,18 @@ class WidgetTapsTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     private fun model(on: Boolean = false, project: Boolean = true, action: WidgetAction = WidgetAction.NONE) = WidgetModel(
-        modeOn = on, projectLabel = if (project) "ep3" else "Choose project", hasProject = project,
-        status = StatusText("x", ColorToken.MUTED), progressPercent = null, action = action,
+        modeOn = on, projectHeading = "PROJECT", projectLabel = if (project) "ep3" else "Choose project", hasProject = project,
+        column = StatusColumn(StatusText("x", ColorToken.MUTED), null, null, false, false), action = action,
     )
 
     private fun icon(b: WidgetButton) = context.resources.getResourceEntryName(b.icon)
+    private fun background(b: WidgetButton) = context.resources.getResourceEntryName(b.background)
 
     @Test fun playWithProjectOpensStartModeActivity() {
         val b = WidgetTaps.left(model(on = false, project = true))
         assertEquals(WidgetTarget.StartMode, b.target)
         assertEquals("ic_widget_play", icon(b))
+        assertEquals("bg_widget_play", background(b))
     }
 
     @Test fun playWithoutProjectOpensPicker() {
@@ -46,6 +48,7 @@ class WidgetTapsTest {
             val b = WidgetTaps.left(model(on = true, project = project))
             assertEquals(WidgetTarget.Broadcast(CommandActions.STOP_MODE), b.target)
             assertEquals("ic_widget_stop", icon(b))
+            assertEquals("bg_widget_stop", background(b))
         }
     }
 
@@ -54,30 +57,13 @@ class WidgetTapsTest {
         assertEquals(WidgetTarget.OpenPicker, WidgetTaps.project(model(on = false)))
     }
 
-    @Test fun rightNoneIsAbsent() = assertNull(WidgetTaps.right(model(action = WidgetAction.NONE)))
-
-    @Test fun rightUntag() {
-        val b = WidgetTaps.right(model(action = WidgetAction.UNTAG_LAST))!!
-        assertEquals(WidgetTarget.Broadcast(CommandActions.UNTAG_LAST), b.target)
-        assertEquals("ic_widget_undo", icon(b))
-    }
-
-    @Test fun rightUploadNow() {
-        val b = WidgetTaps.right(model(action = WidgetAction.UPLOAD_NOW))!!
-        assertEquals(WidgetTarget.Broadcast(CommandActions.UPLOAD_NOW), b.target)
-        assertEquals("ic_widget_upload", icon(b))
-    }
-
-    @Test fun rightSync() {
-        val b = WidgetTaps.right(model(action = WidgetAction.SYNC))!!
-        assertEquals(WidgetTarget.Broadcast(CommandActions.SYNC), b.target)
-        assertEquals("ic_widget_upload", icon(b))
-    }
-
-    @Test fun rightOpenSettings() {
-        val b = WidgetTaps.right(model(action = WidgetAction.OPEN_SETTINGS))!!
-        assertEquals(WidgetTarget.OpenSettings, b.target)
-        assertEquals("ic_widget_warning", icon(b))
+    @Test fun statusWithoutActionOpensMainScreen() = assertEquals(WidgetTarget.OpenMain, WidgetTaps.status(model(action = WidgetAction.NONE)))
+    @Test fun statusUploadNow() =
+        assertEquals(WidgetTarget.Broadcast(CommandActions.UPLOAD_NOW), WidgetTaps.status(model(action = WidgetAction.UPLOAD_NOW)))
+    @Test fun statusSync() = assertEquals(WidgetTarget.Broadcast(CommandActions.SYNC), WidgetTaps.status(model(action = WidgetAction.SYNC)))
+    @Test fun statusOpenSettings() = assertEquals(WidgetTarget.OpenSettings, WidgetTaps.status(model(action = WidgetAction.OPEN_SETTINGS)))
+    @Test fun recordingNeverOffersUntag() {
+        for (a in WidgetAction.entries) assertTrue(WidgetTaps.status(model(on = true, action = a)) != WidgetTarget.Broadcast(CommandActions.UNTAG_LAST))
     }
 
     @Test fun bodyOpensMainScreenInAllStates() {
@@ -97,7 +83,7 @@ class WidgetTapsTest {
             targets += WidgetTaps.left(model(on, project)).target
             targets += WidgetTaps.project(model(on, project))
             targets += WidgetTaps.body(model(on, project))
-            for (a in WidgetAction.entries) WidgetTaps.right(model(on, project, a))?.let { targets += it.target }
+            for (a in WidgetAction.entries) targets += WidgetTaps.status(model(on, project, a))
         }
         assertTrue(targets.isNotEmpty())
         for (t in targets) {

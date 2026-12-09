@@ -11,8 +11,10 @@ import dev.clipsync.mode.ModeResult
 import dev.clipsync.sftp.RemoteFile
 import dev.clipsync.sftp.RemoteResult
 import dev.clipsync.status.StatusRepository
+import dev.clipsync.status.StatusColumn
 import dev.clipsync.status.StatusText
 import dev.clipsync.status.SyncRunState
+import dev.clipsync.status.WidgetAction
 import dev.clipsync.tagging.UntagResult
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -34,10 +36,12 @@ data class DeletePrompt(val project: String?, val name: String, val text: String
 
 data class MainState(
     val modeOn: Boolean,
+    val projectHeading: String,
     val projectLabel: String,
-    val statusLine: StatusText,
+    val column: StatusColumn,
     val pill: StatusText,
     val showSync: Boolean,
+    val statusAction: WidgetAction,
     val library: Library,
     val refreshing: Boolean,
     val deletePrompt: DeletePrompt?,
@@ -68,12 +72,17 @@ class MainController(
     val state: Flow<MainState> = combine(status.view, settings.settings, projectItems, listing, ui) { view, cfg, scoped, list, part ->
         val snap = view.snapshot
         val current = list?.takeIf { it.project == snap.project }
+        val copy = library.statusCopy
+        val showSync = snap.pendingCount > 0 && snap.currentUpload == null && snap.syncRunState != SyncRunState.RUNNING
+        val action = copy.widgetAction(view)
         MainState(
             modeOn = snap.modeOn,
-            projectLabel = library.statusCopy.projectLabel(view),
-            statusLine = library.statusCopy.modeCard(view),
-            pill = library.statusCopy.pill(view),
-            showSync = snap.pendingCount > 0 && snap.currentUpload == null && snap.syncRunState != SyncRunState.RUNNING,
+            projectHeading = copy.projectHeading(),
+            projectLabel = copy.projectLabel(view),
+            column = copy.statusColumn(view),
+            pill = copy.pill(view),
+            showSync = showSync,
+            statusAction = if (action == WidgetAction.NONE && showSync) WidgetAction.SYNC else action,
             library = library.build(scoped.second, current?.result, current?.lastOkMillis, view, cfg),
             refreshing = part.refreshing,
             deletePrompt = part.deletePrompt,
@@ -118,6 +127,8 @@ class MainController(
     suspend fun stop(): Unit = withContext(NonCancellable) { commands.stopMode() }
 
     suspend fun sync(): Unit = withContext(NonCancellable) { commands.syncNow() }
+
+    suspend fun uploadNow(): Unit = withContext(NonCancellable) { commands.uploadNow() }
 
     suspend fun tapRow(row: LibraryRow) {
         val id = row.itemId ?: return

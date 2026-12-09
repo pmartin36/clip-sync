@@ -32,13 +32,13 @@ sealed interface WidgetTarget {
     }
 }
 
-data class WidgetButton(@DrawableRes val icon: Int, val target: WidgetTarget)
+data class WidgetButton(@DrawableRes val icon: Int, @DrawableRes val background: Int, val target: WidgetTarget)
 
 object WidgetTaps {
     fun left(model: WidgetModel): WidgetButton = when {
-        model.modeOn -> WidgetButton(R.drawable.ic_widget_stop, WidgetTarget.Broadcast(CommandActions.STOP_MODE))
-        !model.hasProject -> WidgetButton(R.drawable.ic_widget_play, WidgetTarget.OpenPicker)
-        else -> WidgetButton(R.drawable.ic_widget_play, WidgetTarget.StartMode)
+        model.modeOn -> WidgetButton(R.drawable.ic_widget_stop, R.drawable.bg_widget_stop, WidgetTarget.Broadcast(CommandActions.STOP_MODE))
+        !model.hasProject -> WidgetButton(R.drawable.ic_widget_play, R.drawable.bg_widget_play, WidgetTarget.OpenPicker)
+        else -> WidgetButton(R.drawable.ic_widget_play, R.drawable.bg_widget_play, WidgetTarget.StartMode)
     }
 
     fun project(model: WidgetModel): WidgetTarget = WidgetTarget.OpenPicker
@@ -46,15 +46,12 @@ object WidgetTaps {
     /** Tapping the widget anywhere outside its buttons and project name. */
     fun body(model: WidgetModel): WidgetTarget = WidgetTarget.OpenMain
 
-    fun right(model: WidgetModel): WidgetButton? = when (model.action) {
-        WidgetAction.NONE -> null
-        WidgetAction.UNTAG_LAST ->
-            WidgetButton(R.drawable.ic_widget_undo, WidgetTarget.Broadcast(CommandActions.UNTAG_LAST))
-        WidgetAction.UPLOAD_NOW ->
-            WidgetButton(R.drawable.ic_widget_upload, WidgetTarget.Broadcast(CommandActions.UPLOAD_NOW))
-        WidgetAction.SYNC ->
-            WidgetButton(R.drawable.ic_widget_upload, WidgetTarget.Broadcast(CommandActions.SYNC))
-        WidgetAction.OPEN_SETTINGS -> WidgetButton(R.drawable.ic_widget_warning, WidgetTarget.OpenSettings)
+    /** The status column: the action the state calls for, otherwise the main screen. */
+    fun status(model: WidgetModel): WidgetTarget = when (model.action) {
+        WidgetAction.NONE -> WidgetTarget.OpenMain
+        WidgetAction.UPLOAD_NOW -> WidgetTarget.Broadcast(CommandActions.UPLOAD_NOW)
+        WidgetAction.SYNC -> WidgetTarget.Broadcast(CommandActions.SYNC)
+        WidgetAction.OPEN_SETTINGS -> WidgetTarget.OpenSettings
     }
 
     fun intent(context: Context, target: WidgetTarget): Intent = when (target) {

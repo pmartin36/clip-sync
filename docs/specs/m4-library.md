@@ -31,7 +31,7 @@ Open defect D6 (`docs/open-defects.md`): `UploadEngine.process` returns `FAILED_
 `MainActivity`, as in `docs/mockups/Home.dc.html`. Launcher activity; the notification body tap already opens it.
 
 - App bar `Clip Sync` with a gear opening Settings (`ScreenIntents.settings`).
-- Mode card: round play button (accent) or red stop button (`#E5484D`) calling `Commands.startMode`/`stopMode`. With no current project, play opens the picker. Project name with chevron opens the picker (`ScreenIntents.picker`); `StatusCopy.projectLabel` gives the text. Status line: mode on `StatusCopy` `Recording since HH:MM · <n> tagged`, mode off the status line, each in its token color. A `Sync` button when items are pending and no upload is running (`Commands.syncNow`). Connection pill from `StatusCopy`.
+- Mode card: the widget's row at a larger size, as in `docs/spec.md` Main screen: gradient play/stop calling `Commands.startMode`/`stopMode` (with no current project, play opens the picker), `PROJECT` label over the project name with chevron (opens the picker, `ScreenIntents.picker`, text from `StatusCopy.projectLabel`), divider, and the `StatusCopy.statusColumn` column. Tapping the status column runs Sync (`Commands.syncNow`) when items are pending and no upload is running, Upload now on PAUSED_MOBILE_DATA, and opens Settings on HOST_KEY_CHANGED. Connection pill from `StatusCopy` below the row.
 - `In this project` header with `<projects folder>/<project> · <n> files · <size>` (count and total size of the merged list, size from `Formatters`).
 - Merged list of the current project, grouped by day with `DayGrouping` (newest first):
   - Local rows from `TaggedItemDao.byProject(project)`: thumbnail from `Thumbnails` with the duration overlay for videos, name, `<size> · <time>`, and the `StatusCopy` row label in its color (`Queued`, `Uploading <pct>% · <route>` with a progress bar and the highlighted row fill `#1A1E24`, `On editing machine`, `Failed · tap to retry`). Tapping a Failed row calls `Commands.retry`.
@@ -39,7 +39,7 @@ Open defect D6 (`docs/open-defects.md`): `UploadEngine.process` returns `FAILED_
   - `LibraryModel` (plain Kotlin, package `ui/`) builds the header and the grouped rows from the local items, the remote listing (or none), the status view and the settings, and is unit tested. It is the only place the merge happens.
   - The listing refreshes when the screen resumes, on pull-to-refresh, and when an item of this project becomes DONE. While a refresh fails (`NoRoute`, `HostKeyChanged`, `Failed`), local rows only are shown with the note `Editing machine not reachable · last listed <Formatters.relative>` (or `Editing machine not reachable` when never listed). The note string lives in `StatusCopy`.
 - Row overflow menu: `Untag` (local rows) through `Commands.untag`; `Retry` (Failed rows) through `Commands.retry`; `Delete from editing machine` (any row with a remote file) behind a dialog `Delete <name> from the editing machine?` with `Delete` and `Cancel`, through `RemoteOps.deleteFile`, then a refresh.
-- `Add clips` extended FAB opens the gallery (`ScreenIntents.gallery`, added to `ScreenIntents`).
+- `Add clips` gradient button opens the gallery (`ScreenIntents.gallery`, added to `ScreenIntents`).
 
 ## Gallery (Add clips)
 

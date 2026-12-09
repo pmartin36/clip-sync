@@ -1,5 +1,7 @@
 package dev.clipsync.ui
 
+import dev.clipsync.status.BlockedReason
+import dev.clipsync.status.WidgetAction
 import dev.clipsync.commands.Commands
 import dev.clipsync.core.FakeClock
 import dev.clipsync.data.Address
@@ -227,6 +229,28 @@ class MainControllerTest {
         states.awaitLast { !it.showSync }
     }
 
+    @Test fun statusTapSyncsWhenSyncIsOfferedOtherwiseNothing() = runTest {
+        settings.setCurrentProject(name("ep3"))
+        val states = collecting(controller.state)
+        states.awaitLast { it.statusAction == WidgetAction.NONE }
+        item(1, "a.mp4")
+        states.awaitLast { it.showSync && it.statusAction == WidgetAction.SYNC }
+        syncState.set(SyncRunState.RUNNING)
+        states.awaitLast { it.statusAction == WidgetAction.NONE }
+    }
+
+    @Test fun statusTapOpensSettingsOnHostKeyChange() = runTest {
+        settings.setCurrentProject(name("ep3"))
+        val states = collecting(controller.state)
+        graph.status.setBlocked(BlockedReason.HOST_KEY_CHANGED)
+        states.awaitLast { it.statusAction == WidgetAction.OPEN_SETTINGS }
+    }
+
+    @Test fun uploadNowCallsCommands() = runTest {
+        controller.uploadNow()
+        assertTrue(stores.settingsRepository.current().uploadNowActive)
+    }
+
     @Test fun syncCallsSyncNow() = runTest {
         controller.sync()
         assertEquals(1, upload.count(FakeUploadScheduler.Call.SYNC_NOW))
@@ -379,7 +403,8 @@ class MainControllerTest {
         val s = states.awaitLast { it.projectLabel == "ep3" }
         val view = graph.status.view.first()
         assertEquals(graph.statusCopy.projectLabel(view), s.projectLabel)
-        assertEquals(graph.statusCopy.modeCard(view), s.statusLine)
+        assertEquals(graph.statusCopy.statusColumn(view), s.column)
+        assertEquals("PROJECT", s.projectHeading)
         assertEquals(graph.statusCopy.pill(view), s.pill)
     }
 

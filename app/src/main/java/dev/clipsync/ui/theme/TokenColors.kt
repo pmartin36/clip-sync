@@ -10,5 +10,6 @@ object TokenColors {
         ColorToken.SUCCESS -> Palette.Success
         ColorToken.ACCENT -> Palette.Accent
         ColorToken.MUTED -> Palette.Muted
+        ColorToken.TEXT -> Palette.Text
     }
 }

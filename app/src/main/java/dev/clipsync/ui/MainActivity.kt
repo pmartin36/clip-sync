@@ -1,5 +1,6 @@
 package dev.clipsync.ui
 
+import dev.clipsync.status.WidgetAction
 import dev.clipsync.camera.CameraLaunch
 import android.content.Intent
 import android.os.Bundle
@@ -63,7 +64,14 @@ class MainActivity : ComponentActivity() {
                         onPlay = ::play,
                         onStop = { lifecycleScope.launch { controller.stop() } },
                         onProject = ::openPicker,
-                        onSync = { lifecycleScope.launch { controller.sync() } },
+                        onStatus = { action ->
+                            when (action) {
+                                WidgetAction.SYNC -> lifecycleScope.launch { controller.sync() }
+                                WidgetAction.UPLOAD_NOW -> lifecycleScope.launch { controller.uploadNow() }
+                                WidgetAction.OPEN_SETTINGS -> openSettings()
+                                WidgetAction.NONE -> Unit
+                            }
+                        },
                         onRefresh = { lifecycleScope.launch { controller.pullRefresh() } },
                         onRowTap = { row -> lifecycleScope.launch { controller.tapRow(row) } },
                         onAction = { row, action -> lifecycleScope.launch { controller.onAction(row, action) } },
