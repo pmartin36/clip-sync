@@ -43,7 +43,7 @@ Business logic lives in plain Kotlin classes with JVM unit tests. SFTP behavior 
 All DAO methods live in one `Daos.kt`:
 
 - SessionDao: `insert`, `close(id, endedAt)`, `active()`, `activeFlow()`, `byProject`, `all`.
-- TaggedItemDao: `insertIgnore` (ignore on mediaStoreId conflict), `byId`, `byMediaStoreId`, `byMediaStoreIds`, `byProject` (Flow), `nextQueued` (oldest QUEUED by dateAddedMillis), `newestInSession`, `newest`, `newestQueued`, `countInSession` (Flow), `lastTagMillisInSession`, `updateState`, `updateProgress`, `markFailedAttempt` (FAILED at 5 attempts), `markDone`, `resetAttempts`, `delete`, `countByState` (Flow), `hasPending` (QUEUED, UPLOADING, or FAILED with attempts < 5).
+- TaggedItemDao: `insertIgnore` (ignore on mediaStoreId conflict), `byId`, `byMediaStoreId`, `byMediaStoreIds`, `byProject` (Flow), `nextQueued` (oldest QUEUED by dateAddedMillis), `newest`, `newestQueued`, `countInSession` (Flow), `lastTagMillisInSession`, `updateState`, `updateProgress`, `markFailedAttempt` (FAILED at 5 attempts), `markDone`, `resetAttempts`, `delete`, `countByState` (Flow), `hasPending` (QUEUED, UPLOADING, or FAILED with attempts < 5).
 - ExclusionDao: `insert(mediaStoreId)`, `delete`, `contains`, `all`.
 - ProjectCacheDao: `replaceAll`, `upsert`, `all` (Flow).
 
@@ -79,7 +79,7 @@ Status line, first matching rule wins:
 `<n>` = items tagged in the active session, `<m>` = pending items (QUEUED + UPLOADING + FAILED below the attempt limit), `<k>` = FAILED items at the attempt limit. Both counts come from DAO count flows.
 
 - Mode card: on `Recording since HH:mm · <n> tagged`; off = status line.
-- Notification is shown when the mode is on, or the mode is off and an upload is running. Title: HOST_KEY_CHANGED with the mode on `Uploads stopped · <project>`; mode on `YouTube mode on · <project>`; mode off running `Finishing uploads · <project>`. Text: HOST_KEY_CHANGED `Host key changed. Open settings to review.`; mode on uploading `<n> tagged · uploading <displayName> · <pct>% · <route>`; otherwise the status line. Actions: mode on HOST_KEY_CHANGED [Open settings, Stop]; mode on PAUSED_MOBILE_DATA [Stop, Untag last, Upload now]; mode on otherwise [Stop, Untag last, Change project]; mode off running [Stop sync].
+- Notification is shown when the mode is on, or the mode is off and an upload is running. Title: HOST_KEY_CHANGED with the mode on `Uploads stopped · <project>`; mode on `YouTube mode on · <project>`; mode off running `Finishing uploads · <project>`. Text: HOST_KEY_CHANGED `Host key changed. Open settings to review.`; mode on uploading `<n> tagged · uploading <displayName> · <pct>% · <route>`; otherwise the status line. Actions: mode on HOST_KEY_CHANGED [Open settings, Stop]; mode on PAUSED_MOBILE_DATA [Stop, Upload now]; mode on otherwise [Stop, Change project]; mode off running [Stop sync].
 - Connection pill (blocked reason wins, precedence HOST_KEY_CHANGED > PAUSED_MOBILE_DATA > NO_ROUTE): `Host key changed`, `Paused · mobile data`, `Waiting for connection`; else `Connected · <route>`, `Not connected` (last attempt failed), `Not connected yet`.
 - Row labels: `Queued`, `Uploading <pct>% · <route>` (accent), `On editing machine` (success), `Failed · tap to retry` (danger), `Only on editing machine`.
 - `offline` = blocked reason NO_ROUTE or last connection failed.
@@ -144,8 +144,8 @@ One `Formatters` object owns UI strings for sizes (`48 KB`, `8.2 MB`, `640 MB`, 
 - Tag rule: an item is tagged when its DATE_ADDED falls inside a session window of the project, it is a video (or a photo when tagPhotos is on), and it is not in Exclusion. An open session window extends to now.
 - `Reconciler.reconcile()`: query the MediaSource for items in all session windows and insert missing TaggedItems (QUEUED, with sessionId); idempotent; returns the inserted count.
 - Auto-off: deadline = later of session start and last tag, plus the delay; none for never. `enforceAutoOff(now)` closes an active session whose deadline has passed with endedAt = deadline, so clips recorded after it are never tagged.
-- Untag (any item) and Untag last (newest item of the active session) share one operation: if the item is DONE, delete the remote final file first, and if that fails change nothing locally; otherwise delete the row and add its mediaStoreId to Exclusion.
-- Edge cases: `start()` with no current project does nothing and reports NO_PROJECT; `start()` with a session already active does nothing; `untagLast()` with no active session does nothing; 
+- Untag (any item): if the item is DONE, delete the remote final file first, and if that fails change nothing locally; otherwise delete the row and add its mediaStoreId to Exclusion.
+- Edge cases: `start()` with no current project does nothing and reports NO_PROJECT; `start()` with a session already active does nothing;
 - Manual add takes a target project (the Add clips screen's header picker, defaulting to the current project; choosing it never changes the current project or a running session) and tags the selected items to it with sessionId null, removes matching Exclusions, inserts them QUEUED, and calls `UploadScheduler.syncNow()`.
 
 ## MediaStore adapter

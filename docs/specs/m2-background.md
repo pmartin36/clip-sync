@@ -43,15 +43,15 @@ One `AppGraph` (in `app/AppGraph.kt`) builds the milestone 1 objects and the upl
 
 ## Commands
 
-`Commands` (application-scoped) is the only caller of `ModeController` mutators and the only place mode-side jobs are scheduled. Operations: start mode, stop mode, untag last, sync now, stop sync, upload now (sets `uploadNowActive`, then `requiredNetworkChanged`), change project, set tag photos, set auto-off delay, enforce auto-off, app start. Start mode with no current project returns NO_PROJECT and does nothing else. Every mode-changing operation first enforces auto-off (so a passed deadline closes the session with its stop side effects before anything else happens). Stop's side effects (cancel the mode jobs, request an upload of pending items) run only when a session was actually closed, so a second stop or a stop racing auto-off does nothing twice. Only `Commands` and the new-clip trigger worker call `ModeScheduler`.
+`Commands` (application-scoped) is the only caller of `ModeController` mutators and the only place mode-side jobs are scheduled. Operations: start mode, stop mode, untag, sync now, stop sync, upload now (sets `uploadNowActive`, then `requiredNetworkChanged`), change project, set tag photos, set auto-off delay, enforce auto-off, app start. Start mode with no current project returns NO_PROJECT and does nothing else. Every mode-changing operation first enforces auto-off (so a passed deadline closes the session with its stop side effects before anything else happens). Stop's side effects (cancel the mode jobs, request an upload of pending items) run only when a session was actually closed, so a second stop or a stop racing auto-off does nothing twice. Only `Commands` and the new-clip trigger worker call `ModeScheduler`.
 
-`CommandReceiver` (not exported) maps intent actions to these operations using `goAsync()` and `ClipSyncApp.appScope`. Actions: `dev.clipsync.action.START_MODE`, `STOP_MODE`, `SYNC`, `STOP_SYNC`, `UNTAG_LAST`, `UPLOAD_NOW`. No action opens an activity.
+`CommandReceiver` (not exported) maps intent actions to these operations using `goAsync()` and `ClipSyncApp.appScope`. Actions: `dev.clipsync.action.START_MODE`, `STOP_MODE`, `SYNC`, `STOP_SYNC`, `UPLOAD_NOW`. No action opens an activity.
 
 ## Notification
 
 One notification, id 1, posted and removed only by a `NotificationRefresher` that follows `StatusRepository.view` and uses only `StatusCopy` for title, text, actions and labels. It is shown when the mode is on, or when the mode is off and an upload run is RUNNING; otherwise removed. Ongoing, small icon `ic_stat_clip`, progress bar while uploading, body tap opens the main screen, actions:
 
-- Stop, Untag last, Upload now, Stop sync: broadcasts to `CommandReceiver`.
+- Stop, Upload now, Stop sync: broadcasts to `CommandReceiver`.
 - Change project: opens the picker.
 - Open settings: opens Settings.
 
@@ -75,7 +75,7 @@ Debug builds only. `DebugStateReceiver` (`dev.clipsync.debug.SET_STATE`, exporte
 
 Pixel 10, Android 17, `~/Android/Sdk/platform-tools/adb`. SSH target: a throwaway user-level `sshd` on port 2222 with a temp config, host key and AuthorizedKeysFile, reached from the phone with `adb reverse tcp:2222 tcp:2222`; the user's own `~/.ssh` and system sshd are never touched. Evidence saved under `.agent_handoffs/clip-sync-m2-background/<task>/evidence/`. With the app never opened after setup:
 
-1. `mode=on` shows the notification `YouTube mode on · <project>` with Stop, Untag last, Change project.
+1. `mode=on` shows the notification `YouTube mode on · <project>` with Stop, Change project.
 2. A clip recorded with the camera app (driven over adb) is tagged after it finishes saving and uploads by itself; a 50 MB pushed clip does the same. Evidence: `ClipSyncUpload` log lines and the file in the sshd folder.
 3. Killing the process during a 500 MB upload (`adb shell run-as dev.clipsync kill -9 <pid>`, pid changes) is followed by WorkManager rerunning the work and the same file reaching full size, resuming rather than restarting (log shows the offset).
 4. `sync=true` during a running upload does not restart it and a follow-up runs after it.

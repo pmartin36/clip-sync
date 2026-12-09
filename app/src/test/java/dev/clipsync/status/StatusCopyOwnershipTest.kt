@@ -15,7 +15,7 @@ private val PHRASES = listOf(
     "Failed · tap to retry", "Recording since", "Uploading ", "Choose project",
     "Editing machine not reachable", "last listed",
 )
-private val WHOLE = setOf("Queued", "Stop", "Untag last", "Change project", "Upload now", "Open settings", "Stop sync")
+private val WHOLE = setOf("Queued", "Stop", "Change project", "Upload now", "Open settings", "Stop sync")
 private val COUNT_TEMPLATE = Regex("""[$][{]?[A-Za-z_.]+[}]? (queued|failed)""")
 private val UNICODE_ESCAPE = Regex("""\\u([0-9a-fA-F]{4})""")
 

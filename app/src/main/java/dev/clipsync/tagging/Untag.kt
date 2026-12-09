@@ -5,7 +5,6 @@ import dev.clipsync.data.SettingsRepository
 import dev.clipsync.data.db.ExclusionDao
 import dev.clipsync.data.db.ItemLock
 import dev.clipsync.data.db.ProjectCacheDao
-import dev.clipsync.data.db.SessionDao
 import dev.clipsync.data.db.TaggedItemDao
 import dev.clipsync.data.db.ItemState
 import dev.clipsync.data.db.TaggedItem
@@ -17,7 +16,6 @@ import kotlinx.coroutines.CancellationException
 enum class UntagResult { REMOVED, NOTHING, REMOTE_UNREACHABLE }
 
 class Untag(
-    private val sessionDao: SessionDao,
     private val taggedItemDao: TaggedItemDao,
     private val exclusionDao: ExclusionDao,
     private val settings: SettingsRepository,
@@ -26,9 +24,6 @@ class Untag(
     private val clock: Clock,
 ) {
     suspend fun untag(itemId: Long): UntagResult = remove { taggedItemDao.byId(itemId) }
-
-    suspend fun untagLast(): UntagResult =
-        remove { sessionDao.active()?.let { taggedItemDao.newestInSession(it.id) } }
 
     private suspend fun remove(find: suspend () -> TaggedItem?): UntagResult {
         val item = ItemLock.withLock {

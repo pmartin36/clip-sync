@@ -118,14 +118,13 @@ class StatusCopy(private val formatters: Formatters) {
             s.blockedReason == BlockedReason.HOST_KEY_CHANGED ->
                 listOf(NotificationAction.OPEN_SETTINGS, NotificationAction.STOP)
             s.blockedReason == BlockedReason.PAUSED_MOBILE_DATA ->
-                listOf(NotificationAction.STOP, NotificationAction.UNTAG_LAST, NotificationAction.UPLOAD_NOW)
-            else -> listOf(NotificationAction.STOP, NotificationAction.UNTAG_LAST, NotificationAction.CHANGE_PROJECT)
+                listOf(NotificationAction.STOP, NotificationAction.UPLOAD_NOW)
+            else -> listOf(NotificationAction.STOP, NotificationAction.CHANGE_PROJECT)
         }
     }
 
     fun actionLabel(action: NotificationAction): String = when (action) {
         NotificationAction.STOP -> "Stop"
-        NotificationAction.UNTAG_LAST -> "Untag last"
         NotificationAction.CHANGE_PROJECT -> "Change project"
         NotificationAction.UPLOAD_NOW -> "Upload now"
         NotificationAction.OPEN_SETTINGS -> "Open settings"

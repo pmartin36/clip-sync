@@ -58,9 +58,6 @@ interface TaggedItemDao {
     @Query("UPDATE TaggedItem SET state = 'QUEUED' WHERE state = 'UPLOADING'")
     suspend fun resetUploadingToQueued(): Int
 
-    @Query("SELECT * FROM TaggedItem WHERE sessionId = :sessionId ORDER BY dateAddedMillis DESC, id DESC LIMIT 1")
-    suspend fun newestInSession(sessionId: Long): TaggedItem?
-
     @Query("SELECT * FROM TaggedItem ORDER BY dateAddedMillis DESC, id DESC LIMIT 1")
     suspend fun newest(): TaggedItem?
 

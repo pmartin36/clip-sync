@@ -100,23 +100,6 @@ class CommandReceiverTest {
         noActivityStarted()
     }
 
-    @Test fun untagLastRemovesNewestItem() {
-        install()
-        val id = openSession()
-        runBlocking {
-            stores.taggedItemDao.insertIgnore(
-                TaggedItem(
-                    mediaStoreId = 7, contentUri = "content://m/7", displayName = "n7.mp4", sizeBytes = 1,
-                    dateAddedMillis = 7, mimeType = "video/mp4", durationMs = null, project = "p", sessionId = id,
-                    state = ItemState.QUEUED, bytesUploaded = 0, attempts = 0, lastError = null, uploadedAt = null, routeUsed = null,
-                ),
-            )
-        }
-        send(CommandActions.UNTAG_LAST)
-        assertNull(runBlocking { stores.taggedItemDao.byMediaStoreId(7) })
-        noActivityStarted()
-    }
-
     @Test fun uploadNowSetsFlagAndNotifiesNetwork() {
         install()
         send(CommandActions.UPLOAD_NOW)

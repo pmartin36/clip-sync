@@ -44,7 +44,6 @@ object StatusNotification {
 
     private fun intentFor(context: Context, action: NotificationAction): PendingIntent = when (action) {
         NotificationAction.STOP -> CommandActions.pendingIntent(context, CommandActions.STOP_MODE)
-        NotificationAction.UNTAG_LAST -> CommandActions.pendingIntent(context, CommandActions.UNTAG_LAST)
         NotificationAction.UPLOAD_NOW -> CommandActions.pendingIntent(context, CommandActions.UPLOAD_NOW)
         NotificationAction.STOP_SYNC -> CommandActions.pendingIntent(context, CommandActions.STOP_SYNC)
         NotificationAction.CHANGE_PROJECT -> activity(context, 1, ScreenIntents.picker(context))

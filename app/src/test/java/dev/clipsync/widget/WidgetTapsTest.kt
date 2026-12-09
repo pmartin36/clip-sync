@@ -62,10 +62,6 @@ class WidgetTapsTest {
         assertEquals(WidgetTarget.Broadcast(CommandActions.UPLOAD_NOW), WidgetTaps.status(model(action = WidgetAction.UPLOAD_NOW)))
     @Test fun statusSync() = assertEquals(WidgetTarget.Broadcast(CommandActions.SYNC), WidgetTaps.status(model(action = WidgetAction.SYNC)))
     @Test fun statusOpenSettings() = assertEquals(WidgetTarget.OpenSettings, WidgetTaps.status(model(action = WidgetAction.OPEN_SETTINGS)))
-    @Test fun recordingNeverOffersUntag() {
-        for (a in WidgetAction.entries) assertTrue(WidgetTaps.status(model(on = true, action = a)) != WidgetTarget.Broadcast(CommandActions.UNTAG_LAST))
-    }
-
     @Test fun bodyOpensMainScreenInAllStates() {
         for (on in listOf(true, false)) for (project in listOf(true, false)) for (a in WidgetAction.entries)
             assertEquals(WidgetTarget.OpenMain, WidgetTaps.body(model(on, project, a)))
@@ -95,7 +91,7 @@ class WidgetTapsTest {
 
     @Test fun broadcastIntentTargetsCommandReceiver() {
         val actions = listOf(
-            CommandActions.START_MODE, CommandActions.STOP_MODE, CommandActions.UNTAG_LAST,
+            CommandActions.START_MODE, CommandActions.STOP_MODE,
             CommandActions.UPLOAD_NOW, CommandActions.SYNC,
         )
         for (a in actions) {

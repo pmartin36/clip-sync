@@ -249,21 +249,6 @@ class CommandsTest {
         assertEquals(listOf(Call.REQUIRED_NETWORK_CHANGED), upload.calls)
     }
 
-    @Test fun untagLastRemovesNewestPendingItem() = runTest {
-        project("p")
-        val c = commands()
-        c.startMode()
-        queueItem(1, sessions().single().id)
-        assertEquals(UntagResult.REMOVED, c.untagLast())
-        assertNull(stores.taggedItemDao.byMediaStoreId(1))
-    }
-
-    @Test fun untagLastWithNoSessionIsNothing() = runTest {
-        assertEquals(UntagResult.NOTHING, commands().untagLast())
-    }
-
-    // untag(itemId) and retry(itemId)
-
     @Test fun untagQueuedItemRemovesRowAndExcludes() = runTest {
         queueItem(1, null)
         val id = stores.taggedItemDao.byMediaStoreId(1)!!.id

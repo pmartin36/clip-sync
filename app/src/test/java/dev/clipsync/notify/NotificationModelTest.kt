@@ -36,8 +36,8 @@ class NotificationModelTest {
         assertEquals("YouTube mode on · p", m.title)
         assertEquals("3 tagged · uploading VID_1.mp4 · 61% · LAN", m.text)
         assertEquals(Progress(61, 100), m.progress)
-        assertEquals(listOf(NotificationAction.STOP, NotificationAction.UNTAG_LAST, NotificationAction.CHANGE_PROJECT), m.actions)
-        assertEquals(listOf("Stop", "Untag last", "Change project"), m.actionLabels)
+        assertEquals(listOf(NotificationAction.STOP, NotificationAction.CHANGE_PROJECT), m.actions)
+        assertEquals(listOf("Stop", "Change project"), m.actionLabels)
         assertEquals(5000L, m.whenMillis)
     }
 
@@ -49,12 +49,12 @@ class NotificationModelTest {
         assertEquals("YouTube mode on · p", m.title)
         assertEquals("3 tagged · waiting for connection", m.text)
         assertNull(m.progress)
-        assertEquals(listOf(NotificationAction.STOP, NotificationAction.UNTAG_LAST, NotificationAction.CHANGE_PROJECT), m.actions)
+        assertEquals(listOf(NotificationAction.STOP, NotificationAction.CHANGE_PROJECT), m.actions)
     }
 
     @Test fun modeOnPausedMobileData() {
         val m = model(view(on = true, blocked = BlockedReason.PAUSED_MOBILE_DATA, upload = up))
-        assertEquals(listOf(NotificationAction.STOP, NotificationAction.UNTAG_LAST, NotificationAction.UPLOAD_NOW), m.actions)
+        assertEquals(listOf(NotificationAction.STOP, NotificationAction.UPLOAD_NOW), m.actions)
         assertNull(m.progress)
     }
 

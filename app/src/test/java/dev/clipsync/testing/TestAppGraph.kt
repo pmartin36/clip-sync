@@ -58,7 +58,7 @@ class TestAppGraph(
     val router: Router = Router(settings, connector),
     override val remoteOps: RemoteOps = RemoteOps(router, settings, projectCacheDao, status, clock),
     override val connectionProbe: ConnectionProbe = ConnectionProbe(settings, connector, projectCacheDao, clock),
-    override val untag: Untag = Untag(sessionDao, taggedItemDao, exclusionDao, settings, router, projectCacheDao, clock),
+    override val untag: Untag = Untag(taggedItemDao, exclusionDao, settings, router, projectCacheDao, clock),
     override val manualAdd: ManualAdd = ManualAdd(taggedItemDao, exclusionDao, uploadScheduler),
     override val forgetHostKey: ForgetHostKey = ForgetHostKey(settings, status, taggedItemDao, uploadScheduler),
     val engineRun: EngineRun = EngineRun { _, _ -> RunResult.DONE_ALL },

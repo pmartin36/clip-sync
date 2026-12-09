@@ -96,7 +96,7 @@ class ProductionAppGraph(context: Context) : AppGraph {
         AndroidUploadScheduler.create(app, evaluateEligibility, settings, status, network, sessionDao, ClipSyncApp.appScope)
     }
     override val modeController by lazy { ModeController(sessionDao, settings, reconciler, clock) }
-    override val untag by lazy { Untag(sessionDao, taggedItemDao, exclusionDao, settings, router, projectCacheDao, clock) }
+    override val untag by lazy { Untag(taggedItemDao, exclusionDao, settings, router, projectCacheDao, clock) }
     override val manualAdd by lazy { ManualAdd(taggedItemDao, exclusionDao, uploadScheduler) }
     override val forgetHostKey by lazy { ForgetHostKey(settings, status, taggedItemDao, uploadScheduler) }
     override val remoteOps by lazy { RemoteOps(router, settings, projectCacheDao, status, clock) }

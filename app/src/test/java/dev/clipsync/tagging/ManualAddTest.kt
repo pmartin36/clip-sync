@@ -74,7 +74,7 @@ class ManualAddTest {
     @Test fun manualAddRacingUntagLeavesConsistentState() = runTest {
         val rowId = stores.taggedItemDao.insertIgnore(queuedItem(clip(1), "ep1", null))
         val untag = Untag(
-            stores.sessionDao, stores.taggedItemDao, stores.exclusionDao, stores.settingsRepository,
+            stores.taggedItemDao, stores.exclusionDao, stores.settingsRepository,
             dev.clipsync.ssh.Router(stores.settingsRepository, dev.clipsync.ssh.AddressConnector(
                 dev.clipsync.ssh.SshIdentity(java.nio.file.Files.createTempDirectory("clipsync-id").toFile()))),
             stores.projectCacheDao, dev.clipsync.core.FakeClock(10_000),

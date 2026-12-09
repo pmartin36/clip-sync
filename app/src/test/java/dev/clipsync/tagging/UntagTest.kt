@@ -34,7 +34,7 @@ class UntagTest {
     @After fun tearDown() { f.close() }
 
     private fun untag() = Untag(
-        stores.sessionDao, stores.taggedItemDao, stores.exclusionDao, stores.settingsRepository,
+        stores.taggedItemDao, stores.exclusionDao, stores.settingsRepository,
         dev.clipsync.ssh.Router(stores.settingsRepository, dev.clipsync.ssh.AddressConnector(f.identity)),
         stores.projectCacheDao, f.clock,
     )
@@ -48,16 +48,6 @@ class UntagTest {
         f.engine().run(f.network) { false }
         assertEquals(ItemState.DONE, stores.taggedItemDao.byId(id)!!.state)
         return id
-    }
-
-    @Test fun untagLastRemovesOnlyNewestOfActiveSession() = runTest {
-        val closed = stores.sessionDao.insert(Session(project = "ep1", startedAt = 1, endedAt = 2))
-        val active = stores.sessionDao.insert(Session(project = "ep1", startedAt = 3, endedAt = null))
-        tag(1, 10, active); tag(2, 20, active); tag(3, 30, closed); tag(4, 40, null)
-        assertEquals(UntagResult.REMOVED, untag().untagLast())
-        assertNull(stores.taggedItemDao.byMediaStoreId(2))
-        for (m in listOf(1L, 3L, 4L)) assertNotNull(stores.taggedItemDao.byMediaStoreId(m))
-        assertEquals(listOf(2L), stores.exclusionDao.all())
     }
 
     @Test fun untagQueuedItemRemovesRowWithoutConnecting() = runTest {
@@ -235,19 +225,4 @@ class UntagTest {
         assertTrue(stores.exclusionDao.contains(1))
     }
 
-    @Test fun untagLastWithNoActiveSessionReturnsNothing() = runTest {
-        val closed = stores.sessionDao.insert(Session(project = "ep1", startedAt = 1, endedAt = 2))
-        tag(1, 10, closed)
-        assertEquals(UntagResult.NOTHING, untag().untagLast())
-        assertNotNull(stores.taggedItemDao.byMediaStoreId(1))
-        assertEquals(emptyList<Long>(), stores.exclusionDao.all())
-    }
-
-    @Test fun untagLastActiveSessionWithoutItemsReturnsNothing() = runTest {
-        stores.sessionDao.insert(Session(project = "ep1", startedAt = 1, endedAt = null))
-        tag(1, 10, null)
-        assertEquals(UntagResult.NOTHING, untag().untagLast())
-        assertNotNull(stores.taggedItemDao.byMediaStoreId(1))
-        assertEquals(emptyList<Long>(), stores.exclusionDao.all())
-    }
 }

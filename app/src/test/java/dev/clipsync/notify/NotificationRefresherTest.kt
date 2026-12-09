@@ -164,7 +164,6 @@ class NotificationRefresherTest {
     }
 
     @Test fun stopBroadcastsStopMode() = assertBroadcast(view(), "Stop", CommandActions.STOP_MODE)
-    @Test fun untagBroadcastsUntagLast() = assertBroadcast(view(), "Untag last", CommandActions.UNTAG_LAST)
     @Test fun uploadNowBroadcastsUploadNow() =
         assertBroadcast(view(blocked = BlockedReason.PAUSED_MOBILE_DATA), "Upload now", CommandActions.UPLOAD_NOW)
     @Test fun stopSyncBroadcastsStopSync() =

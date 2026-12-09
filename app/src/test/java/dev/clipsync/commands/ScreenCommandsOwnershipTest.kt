@@ -39,7 +39,7 @@ class ScreenCommandsOwnershipTest {
         "commands.retry(id)\ncommands.untag(id)\ncommands.syncNow()\nCommandsGraph.commands(c).untag(id)", "ui",
     )
     @Test fun commandsReferenceAndResultTypePass() =
-        passes("val f = Commands::untag\nval r: UntagResult = x\nCommandActions.UNTAG_LAST", "ui")
+        passes("val f = Commands::untag\nval r: UntagResult = x\nCommandActions.UPLOAD_NOW", "ui")
     @Test fun commentsAndStringsPass() = passes("// untag.untag(id)\nval s = \"uploadScheduler.syncNow()\"", "gallery")
     @Test fun manualAddPasses() = passes("manualAdd.add(items, target)", "gallery")
     @Test fun nonScreenPackagesAreNotScanned() {

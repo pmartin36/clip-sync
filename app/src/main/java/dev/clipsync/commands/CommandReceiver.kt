@@ -17,7 +17,6 @@ class CommandReceiver : BroadcastReceiver() {
             CommandActions.STOP_MODE -> { c -> c.stopMode() }
             CommandActions.SYNC -> { c -> c.syncNow() }
             CommandActions.STOP_SYNC -> { c -> c.stopSync() }
-            CommandActions.UNTAG_LAST -> { c -> c.untagLast() }
             CommandActions.UPLOAD_NOW -> { c -> c.uploadNow() }
             else -> null
         }

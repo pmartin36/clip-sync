@@ -76,11 +76,6 @@ class DaoTest {
         assertEquals(7L, items.byMediaStoreId(2)!!.bytesUploaded)
     }
 
-    @Test fun newestInSessionOnlyThatSession() = runTest {
-        put(item(1, 10, session = 1)); put(item(2, 20, session = 1)); put(item(3, 90, session = 2))
-        assertEquals(2L, items.newestInSession(1)!!.mediaStoreId)
-    }
-
     @Test fun newestOverall() = runTest {
         put(item(1, 10)); put(item(2, 99, ItemState.DONE)); put(item(3, 50))
         assertEquals(2L, items.newest()!!.mediaStoreId)

@@ -44,7 +44,7 @@ class StatusTypesTest {
         assertEquals(listOf("NONE", "WAITING", "RUNNING"), SyncRunState.entries.map { it.name })
         assertEquals(listOf("WARNING", "DANGER", "SUCCESS", "ACCENT", "MUTED", "TEXT"), ColorToken.entries.map { it.name })
         assertEquals(
-            listOf("STOP", "UNTAG_LAST", "CHANGE_PROJECT", "UPLOAD_NOW", "OPEN_SETTINGS", "STOP_SYNC"),
+            listOf("STOP", "CHANGE_PROJECT", "UPLOAD_NOW", "OPEN_SETTINGS", "STOP_SYNC"),
             NotificationAction.entries.map { it.name },
         )
         assertEquals(listOf("NONE", "UPLOAD_NOW", "OPEN_SETTINGS", "SYNC"), WidgetAction.entries.map { it.name })

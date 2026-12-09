@@ -36,7 +36,7 @@ data class StatusSnapshot(
 
 data class StatusView(val snapshot: StatusSnapshot, val progress: Progress?)
 
-enum class NotificationAction { STOP, UNTAG_LAST, CHANGE_PROJECT, UPLOAD_NOW, OPEN_SETTINGS, STOP_SYNC }
+enum class NotificationAction { STOP, CHANGE_PROJECT, UPLOAD_NOW, OPEN_SETTINGS, STOP_SYNC }
 
 enum class WidgetAction { NONE, UPLOAD_NOW, OPEN_SETTINGS, SYNC }
 

@@ -9,9 +9,8 @@ object CommandActions {
     const val STOP_MODE = "dev.clipsync.action.STOP_MODE"
     const val SYNC = "dev.clipsync.action.SYNC"
     const val STOP_SYNC = "dev.clipsync.action.STOP_SYNC"
-    const val UNTAG_LAST = "dev.clipsync.action.UNTAG_LAST"
     const val UPLOAD_NOW = "dev.clipsync.action.UPLOAD_NOW"
-    val ALL: List<String> = listOf(START_MODE, STOP_MODE, SYNC, STOP_SYNC, UNTAG_LAST, UPLOAD_NOW)
+    val ALL: List<String> = listOf(START_MODE, STOP_MODE, SYNC, STOP_SYNC, UPLOAD_NOW)
 
     fun intent(context: Context, action: String): Intent {
         require(action in ALL) { "Unknown command action: $action" }

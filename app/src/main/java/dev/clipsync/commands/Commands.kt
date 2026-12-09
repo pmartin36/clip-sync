@@ -44,8 +44,6 @@ class Commands(
         if (modeController.stop()) stoppedLocked(true)
     }
 
-    suspend fun untagLast(): UntagResult = commandsLock.withLock { untag.untagLast() }
-
     suspend fun untag(itemId: Long): UntagResult = commandsLock.withLock { untag.untag(itemId) }
 
     suspend fun retry(itemId: Long) = commandsLock.withLock {

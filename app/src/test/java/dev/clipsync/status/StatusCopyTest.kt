@@ -67,12 +67,11 @@ class StatusCopyTest {
     @Test fun textOtherwiseStatusLine() = assertEquals("3 tagged · 2 queued", copy.notificationText(view(on = true, n = 3, m = 2)))
 
     @Test fun actionsHostKey() = assertEquals(listOf(OPEN_SETTINGS, STOP), copy.notificationActions(view(on = true, blocked = HOST_KEY_CHANGED)))
-    @Test fun actionsPaused() = assertEquals(listOf(STOP, UNTAG_LAST, UPLOAD_NOW), copy.notificationActions(view(on = true, blocked = PAUSED_MOBILE_DATA)))
-    @Test fun actionsModeOn() = assertEquals(listOf(STOP, UNTAG_LAST, CHANGE_PROJECT), copy.notificationActions(view(on = true)))
+    @Test fun actionsPaused() = assertEquals(listOf(STOP, UPLOAD_NOW), copy.notificationActions(view(on = true, blocked = PAUSED_MOBILE_DATA)))
+    @Test fun actionsModeOn() = assertEquals(listOf(STOP, CHANGE_PROJECT), copy.notificationActions(view(on = true)))
     @Test fun actionsOffRunning() = assertEquals(listOf(STOP_SYNC), copy.notificationActions(view(run = SyncRunState.RUNNING)))
 
     @Test fun labelStop() = assertEquals("Stop", copy.actionLabel(STOP))
-    @Test fun labelUntag() = assertEquals("Untag last", copy.actionLabel(UNTAG_LAST))
     @Test fun labelChange() = assertEquals("Change project", copy.actionLabel(CHANGE_PROJECT))
     @Test fun labelUploadNow() = assertEquals("Upload now", copy.actionLabel(UPLOAD_NOW))
     @Test fun labelOpenSettings() = assertEquals("Open settings", copy.actionLabel(OPEN_SETTINGS))
