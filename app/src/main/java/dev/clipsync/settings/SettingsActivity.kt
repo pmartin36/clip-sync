@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import dev.clipsync.app.AppGraphs
 import dev.clipsync.commands.CommandsGraph
 import dev.clipsync.data.AutoOffDelay
+import dev.clipsync.platform.PhoneMedia
 import dev.clipsync.ui.theme.ClipSyncTheme
 import kotlinx.coroutines.launch
 import dev.clipsync.ui.theme.SystemBars
@@ -23,6 +24,9 @@ class SettingsActivity : ComponentActivity() {
         private set
     internal val batteryLabel: String
         get() = if (batteryUnrestricted) SettingsCopy.BATTERY_ON else SettingsCopy.BATTERY_TURN_ON
+
+    internal var manageMedia by mutableStateOf(false)
+        private set
 
     override fun onCreate(savedInstanceState: Bundle?) {
         SystemBars.install(this)
@@ -47,6 +51,8 @@ class SettingsActivity : ComponentActivity() {
                         onForget = { run { controller.forgetHostKey() } },
                         onAllowMobileData = { on -> run { controller.onAllowMobileDataChanged(on) } },
                         onBatteryTurnOn = ::requestBatteryExemption,
+                        manageMediaOn = manageMedia,
+                        onManageMediaTurnOn = ::requestManageMedia,
                         onTagPhotos = { on -> run { controller.onTagPhotosChanged(on) } },
                         onAutoOff = { d: AutoOffDelay -> run { controller.onAutoOffDelayChanged(d) } },
                     )
@@ -58,6 +64,7 @@ class SettingsActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         batteryUnrestricted = SettingsIntents.batteryUnrestricted(this)
+        manageMedia = PhoneMedia.canDeleteWithoutAsking(this)
     }
 
     override fun onStop() {
@@ -73,6 +80,8 @@ class SettingsActivity : ComponentActivity() {
     }
 
     internal fun shareKey() = startActivity(SettingsIntents.share(controller.keyLine()))
+
+    internal fun requestManageMedia() = startActivity(SettingsIntents.manageMedia(packageName))
 
     internal fun requestBatteryExemption() = startActivity(SettingsIntents.ignoreBatteryOptimizations(packageName))
 

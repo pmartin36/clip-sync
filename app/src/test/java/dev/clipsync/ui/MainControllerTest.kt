@@ -408,7 +408,118 @@ class MainControllerTest {
         assertEquals(graph.statusCopy.pill(view), s.pill)
     }
 
+    // delete from phone
+
+    private suspend fun doneOnServer(sv: TestSshServer, vararg files: Pair<String, Int>, remoteSize: (String) -> Int = { n -> files.first { it.first == n }.second }) {
+        settings.setCurrentProject(name("ep3")); configure(sv)
+        val dir = folder(sv, "ep3"); Files.createDirectories(dir)
+        files.forEachIndexed { i, (n, size) ->
+            Files.write(dir.resolve(n), ByteArray(remoteSize(n)))
+            item(i + 1L, n, ItemState.DONE, size = size.toLong())
+        }
+    }
+
+    @Test fun freeUpSpaceUnreachableChangesNothing() = runTest {
+        settings.setCurrentProject(name("ep3")); configureUnreachable()
+        item(1, "a.mp4", ItemState.DONE)
+        controller.freeUpSpace()
+        val s = controller.state.first { it.notice != null }
+        assertEquals(MainCopy.NOT_REACHABLE, s.notice)
+        assertNull(s.phonePrompt); assertNull(s.phoneDelete)
+        assertFalse(dao.byId(1)!!.phoneDeleted)
+    }
+
+    @Test fun freeUpSpaceWithNothingVerifiedSaysSo() = runTest {
+        doneOnServer(server(), "a.mp4" to 100, remoteSize = { 99 })
+        controller.freeUpSpace()
+        assertEquals(MainCopy.NOTHING_TO_FREE, controller.state.first { it.notice != null }.notice)
+    }
+
+    @Test fun freeUpSpacePromptsForVerifiedClipsOnly() = runTest {
+        doneOnServer(server(), "a.mp4" to 100, "b.mp4" to 50, remoteSize = { n -> if (n == "a.mp4") 100 else 49 })
+        item(3, "c.mp4", ItemState.QUEUED)
+        controller.freeUpSpace()
+        val s = controller.state.first { it.phonePrompt != null }
+        val f = graph.formatters
+        assertEquals("Delete 1 clip (${f.size(100)}) from this phone? It stays on the editing machine.", s.phonePrompt!!.text)
+        assertEquals(PhoneDeleteRequest(listOf(1L), listOf("content://media/1")), s.phonePrompt!!.request)
+        assertNull(s.phoneDelete)
+    }
+
+    @Test fun confirmingFreeUpSpaceHandsTheRequestOverOnce() = runTest {
+        doneOnServer(server(), "a.mp4" to 100)
+        controller.freeUpSpace()
+        controller.state.first { it.phonePrompt != null }
+        controller.confirmPhonePrompt()
+        val s = controller.state.first { it.phoneDelete != null }
+        assertNull(s.phonePrompt)
+        assertEquals(listOf(1L), s.phoneDelete!!.itemIds)
+        controller.phoneDeleteLaunched()
+        assertNull(controller.state.first().phoneDelete)
+        assertFalse(dao.byId(1)!!.phoneDeleted)
+    }
+
+    @Test fun cancellingFreeUpSpaceDeletesNothing() = runTest {
+        doneOnServer(server(), "a.mp4" to 100)
+        controller.freeUpSpace()
+        controller.state.first { it.phonePrompt != null }
+        controller.cancelPhonePrompt()
+        val s = controller.state.first()
+        assertNull(s.phonePrompt); assertNull(s.phoneDelete)
+    }
+
+    @Test fun deleteFromPhoneRequestsVerifiedClip() = runTest {
+        doneOnServer(server(), "a.mp4" to 100)
+        controller.refresh()
+        val row = controller.state.first { st -> st.library.groups.flatMap { it.items }.any { RowAction.DELETE_PHONE in it.actions } }
+            .library.groups.flatMap { it.items }.first { it.name == "a.mp4" }
+        controller.onAction(row, RowAction.DELETE_PHONE)
+        assertEquals(listOf(1L), controller.state.first { it.phoneDelete != null }.phoneDelete!!.itemIds)
+    }
+
+    @Test fun deleteFromPhoneRechecksTheEditingMachine() = runTest {
+        val sv = server()
+        doneOnServer(sv, "a.mp4" to 100)
+        controller.refresh()
+        val row = controller.state.first { st -> st.library.groups.flatMap { it.items }.any { RowAction.DELETE_PHONE in it.actions } }
+            .library.groups.flatMap { it.items }.first { it.name == "a.mp4" }
+        Files.delete(folder(sv, "ep3").resolve("a.mp4"))
+        controller.onAction(row, RowAction.DELETE_PHONE)
+        val s = controller.state.first { it.notice != null }
+        assertEquals(MainCopy.notOnMachine("a.mp4"), s.notice)
+        assertNull(s.phoneDelete)
+    }
+
+    @Test fun phoneDeletedKeepsTheClipAsOnEditingMachine() = runTest {
+        doneOnServer(server(), "a.mp4" to 100)
+        controller.phoneDeleted(listOf(1L))
+        assertTrue(dao.byId(1)!!.phoneDeleted)
+        controller.refresh()
+        val row = controller.state.first { st -> st.library.groups.flatMap { it.items }.any { it.phoneDeleted } }
+            .library.groups.flatMap { it.items }.single()
+        assertEquals(1L, row.itemId)
+        assertEquals(listOf(RowAction.DELETE_REMOTE), row.actions)
+        assertEquals(1, graph.status.status.first { it.projectClipCount == 1 }.projectClipCount)
+    }
+
+    @Test fun deletingTheLastCopyRemovesFileAndClip() = runTest {
+        val sv = server()
+        doneOnServer(sv, "a.mp4" to 100)
+        controller.phoneDeleted(listOf(1L))
+        controller.refresh()
+        val row = controller.state.first { st -> st.library.groups.flatMap { it.items }.any { it.phoneDeleted } }
+            .library.groups.flatMap { it.items }.single()
+        controller.onAction(row, RowAction.DELETE_REMOTE)
+        assertEquals(MainCopy.deleteLastCopyQuestion("a.mp4"), controller.state.first { it.deletePrompt != null }.deletePrompt!!.text)
+        controller.confirmDelete()
+        assertFalse(Files.exists(folder(sv, "ep3").resolve("a.mp4")))
+        assertNull(dao.byId(1))
+    }
+
     // copy and source
+
+    @Test fun freeQuestionText() =
+        assertEquals("Delete 3 clips (1 GB) from this phone? They stay on the editing machine.", MainCopy.freeQuestion(3, "3 clips", "1 GB"))
 
     @Test fun deleteQuestionText() = assertEquals("Delete a.mp4 from the editing machine?", MainCopy.deleteQuestion("a.mp4"))
 
@@ -416,6 +527,7 @@ class MainControllerTest {
         assertEquals("Untag", MainCopy.label(RowAction.UNTAG))
         assertEquals("Retry", MainCopy.label(RowAction.RETRY))
         assertEquals("Delete from editing machine", MainCopy.label(RowAction.DELETE_REMOTE))
+        assertEquals("Delete from phone", MainCopy.label(RowAction.DELETE_PHONE))
     }
 
     @Test fun mainScreenSourcesNeverMergeOrFilterListings() {

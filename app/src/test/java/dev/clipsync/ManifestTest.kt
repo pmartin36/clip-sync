@@ -42,7 +42,7 @@ class ManifestTest {
         val expected = listOf(
             "INTERNET", "ACCESS_NETWORK_STATE", "READ_MEDIA_VIDEO", "READ_MEDIA_IMAGES",
             "READ_MEDIA_VISUAL_USER_SELECTED", "READ_EXTERNAL_STORAGE", "POST_NOTIFICATIONS",
-            "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+            "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "MANAGE_MEDIA",
         ).map { "android.permission.$it" }.toSet()
         assertEquals(expected, main.all("uses-permission").map { it.attr("name") }.toSet())
     }

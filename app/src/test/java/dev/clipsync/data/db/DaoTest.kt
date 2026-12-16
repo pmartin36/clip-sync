@@ -76,6 +76,13 @@ class DaoTest {
         assertEquals(7L, items.byMediaStoreId(2)!!.bytesUploaded)
     }
 
+    @Test fun markPhoneDeletedOnlyTouchesDoneItems() = runTest {
+        val done = put(item(1, state = ItemState.DONE)); val queued = put(item(2))
+        items.markPhoneDeleted(listOf(done.id, queued.id))
+        assertTrue(items.byId(done.id)!!.phoneDeleted)
+        assertFalse(items.byId(queued.id)!!.phoneDeleted)
+    }
+
     @Test fun newestOverall() = runTest {
         put(item(1, 10)); put(item(2, 99, ItemState.DONE)); put(item(3, 50))
         assertEquals(2L, items.newest()!!.mediaStoreId)

@@ -46,6 +46,8 @@ class Commands(
 
     suspend fun untag(itemId: Long): UntagResult = commandsLock.withLock { untag.untag(itemId) }
 
+    suspend fun markPhoneDeleted(itemIds: List<Long>) = commandsLock.withLock { taggedItemDao.markPhoneDeleted(itemIds) }
+
     suspend fun retry(itemId: Long) = commandsLock.withLock {
         taggedItemDao.resetAttempts(itemId)
         uploadScheduler.syncNow()

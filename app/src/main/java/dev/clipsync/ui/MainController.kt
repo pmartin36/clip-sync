@@ -32,7 +32,10 @@ import kotlinx.coroutines.withContext
 
 enum class MainNav { NONE, PICKER, CAMERA }
 
-data class DeletePrompt(val project: String?, val name: String, val text: String)
+/** [itemId] is set when the row is a clip already deleted from the phone: deleting it removes the clip entirely. */
+data class DeletePrompt(val project: String?, val name: String, val text: String, val itemId: Long? = null)
+
+data class PhonePrompt(val text: String, val request: PhoneDeleteRequest)
 
 data class MainState(
     val modeOn: Boolean,
@@ -45,6 +48,9 @@ data class MainState(
     val library: Library,
     val refreshing: Boolean,
     val deletePrompt: DeletePrompt?,
+    val phonePrompt: PhonePrompt?,
+    val phoneDelete: PhoneDeleteRequest?,
+    val notice: String?,
 )
 
 class MainController(
@@ -58,7 +64,13 @@ class MainController(
     private val deleteFile: suspend (String, String) -> RemoteResult<Unit>,
 ) {
     private data class Listing(val project: String, val result: RemoteResult<List<RemoteFile>>, val lastOkMillis: Long?)
-    private data class UiPart(val refreshing: Boolean = false, val deletePrompt: DeletePrompt? = null)
+    private data class UiPart(
+        val refreshing: Boolean = false,
+        val deletePrompt: DeletePrompt? = null,
+        val phonePrompt: PhonePrompt? = null,
+        val phoneDelete: PhoneDeleteRequest? = null,
+        val notice: String? = null,
+    )
 
     private val listing = MutableStateFlow<Listing?>(null)
     private val ui = MutableStateFlow(UiPart())
@@ -86,16 +98,68 @@ class MainController(
             library = library.build(scoped.second, current?.result, current?.lastOkMillis, view, cfg),
             refreshing = part.refreshing,
             deletePrompt = part.deletePrompt,
+            phonePrompt = part.phonePrompt,
+            phoneDelete = part.phoneDelete,
+            notice = part.notice,
         )
     }
 
     suspend fun refresh() {
-        refreshLock.withLock {
-            val project = status.view.first().snapshot.project ?: return
-            val result = listFiles(project)
-            val previousOk = listing.value?.takeIf { it.project == project }?.lastOkMillis
-            listing.value = Listing(project, result, if (result is RemoteResult.Ok) clock.now() else previousOk)
+        fetchListing()
+    }
+
+    private suspend fun fetchListing(): Listing? = refreshLock.withLock {
+        val project = status.view.first().snapshot.project ?: return null
+        val result = listFiles(project)
+        val previousOk = listing.value?.takeIf { it.project == project }?.lastOkMillis
+        Listing(project, result, if (result is RemoteResult.Ok) clock.now() else previousOk).also { listing.value = it }
+    }
+
+    /** Items of the current project (only [itemId] when given) whose phone copy may go, checked against a fresh listing. */
+    private suspend fun verifiedForPhoneDelete(itemId: Long?): List<TaggedItem>? {
+        val fresh = fetchListing() ?: return null
+        val remote = (fresh.result as? RemoteResult.Ok)?.value ?: return null
+        val locals = items.byProject(fresh.project).first().filter { itemId == null || it.id == itemId }
+        return PhoneDeletion.eligible(locals, remote)
+    }
+
+    /** Free up space: every clip of the project whose upload checks out, behind one confirmation. */
+    suspend fun freeUpSpace() {
+        val ok = verifiedForPhoneDelete(null)
+        val text = when {
+            ok == null -> MainCopy.NOT_REACHABLE
+            ok.isEmpty() -> MainCopy.NOTHING_TO_FREE
+            else -> null
         }
+        if (ok == null || text != null) {
+            ui.update { it.copy(notice = text) }
+            return
+        }
+        val f = library.formatters
+        val prompt = PhonePrompt(MainCopy.freeQuestion(ok.size, f.clipCount(ok.size), f.size(ok.sumOf { it.sizeBytes })), PhoneDeletion.request(ok))
+        ui.update { it.copy(phonePrompt = prompt) }
+    }
+
+    fun confirmPhonePrompt() {
+        ui.update { it.copy(phonePrompt = null, phoneDelete = it.phonePrompt?.request) }
+    }
+
+    fun cancelPhonePrompt() {
+        ui.update { it.copy(phonePrompt = null) }
+    }
+
+    /** The activity took [PhoneDeleteRequest] and handed it to Android. */
+    fun phoneDeleteLaunched() {
+        ui.update { it.copy(phoneDelete = null) }
+    }
+
+    /** Android deleted the phone copies of [itemIds]. */
+    suspend fun phoneDeleted(itemIds: List<Long>) {
+        if (itemIds.isNotEmpty()) withContext(NonCancellable) { commands.markPhoneDeleted(itemIds) }
+    }
+
+    fun dismissNotice() {
+        ui.update { it.copy(notice = null) }
     }
 
     suspend fun pullRefresh() {
@@ -144,11 +208,25 @@ class MainController(
                 }
             }
             RowAction.RETRY -> row.itemId?.let { id -> withContext(NonCancellable) { commands.retry(id) } }
+            RowAction.DELETE_PHONE -> {
+                val id = row.itemId ?: return
+                val ok = verifiedForPhoneDelete(id)
+                ui.update {
+                    when {
+                        ok == null -> it.copy(notice = MainCopy.NOT_REACHABLE)
+                        ok.isEmpty() -> it.copy(notice = MainCopy.notOnMachine(row.name))
+                        else -> it.copy(phoneDelete = PhoneDeletion.request(ok))
+                    }
+                }
+            }
             RowAction.DELETE_REMOTE -> {
                 val project = status.view.first().snapshot.project
-                ui.update {
-                    it.copy(deletePrompt = DeletePrompt(project, row.name, MainCopy.deleteQuestion(row.name)))
+                val prompt = if (row.phoneDeleted && row.itemId != null) {
+                    DeletePrompt(project, row.name, MainCopy.deleteLastCopyQuestion(row.name), row.itemId)
+                } else {
+                    DeletePrompt(project, row.name, MainCopy.deleteQuestion(row.name))
                 }
+                ui.update { it.copy(deletePrompt = prompt) }
             }
         }
     }
@@ -162,9 +240,15 @@ class MainController(
         withContext(NonCancellable) {
             val project = prompt.project
             ui.update { it.copy(deletePrompt = null) }
-            if (project != null) {
-                deleteFile(project, prompt.name)
-                refresh()
+            when {
+                prompt.itemId != null -> {
+                    commands.untag(prompt.itemId)
+                    refresh()
+                }
+                project != null -> {
+                    deleteFile(project, prompt.name)
+                    refresh()
+                }
             }
         }
     }

@@ -6,7 +6,10 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.LaunchedEffect
+import dev.clipsync.platform.PhoneMedia
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,7 +21,9 @@ import dev.clipsync.app.AppGraphs
 import dev.clipsync.commands.CommandsGraph
 import dev.clipsync.platform.Thumbnails
 import dev.clipsync.ui.theme.ClipSyncTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import dev.clipsync.ui.theme.SystemBars
 
 class MainActivity : ComponentActivity() {
@@ -44,18 +49,35 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Items in the delete request Android is showing; marked deleted only when it reports success. */
+    private var phoneDeleting: LongArray = LongArray(0)
+
+    private val phoneDeleteRequest = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        val ids = phoneDeleting.toList()
+        phoneDeleting = LongArray(0)
+        if (result.resultCode == RESULT_OK) lifecycleScope.launch { controller.phoneDeleted(ids) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         SystemBars.install(this)
         super.onCreate(savedInstanceState)
         controller = MainController.from(AppGraphs.get(this), CommandsGraph.commands(this))
         firstRun = FirstRunGraph.firstRun(this)
         requesting = savedInstanceState?.getBoolean(KEY_REQUESTING) ?: false
+        phoneDeleting = savedInstanceState?.getLongArray(KEY_PHONE_DELETING) ?: LongArray(0)
         if (!requesting) lifecycleScope.launch { advanceFirstRun() }
         val thumbnails = Thumbnails.forResolver(contentResolver)
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { controller.watchDone() } }
         setContent {
             ClipSyncTheme {
                 val state by controller.state.collectAsState(initial = null)
+                val request = state?.phoneDelete
+                LaunchedEffect(request) {
+                    if (request != null) {
+                        controller.phoneDeleteLaunched()
+                        deleteFromPhone(request)
+                    }
+                }
                 state?.let {
                     MainScreen(
                         state = it,
@@ -77,6 +99,10 @@ class MainActivity : ComponentActivity() {
                         onAction = { row, action -> lifecycleScope.launch { controller.onAction(row, action) } },
                         onConfirmDelete = { lifecycleScope.launch { controller.confirmDelete() } },
                         onCancelDelete = controller::cancelDelete,
+                        onFreeUpSpace = { lifecycleScope.launch { controller.freeUpSpace() } },
+                        onConfirmPhone = controller::confirmPhonePrompt,
+                        onCancelPhone = controller::cancelPhonePrompt,
+                        onDismissNotice = controller::dismissNotice,
                         onAddClips = ::openGallery,
                         banner = banner,
                         onBannerAction = ::onBannerAction,
@@ -95,6 +121,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(KEY_REQUESTING, requesting)
+        outState.putLongArray(KEY_PHONE_DELETING, phoneDeleting)
     }
 
     internal val mediaBanner: MediaBanner? get() = banner
@@ -130,6 +157,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Clips already missing from MediaStore count as deleted; Android is asked to delete the rest. */
+    private suspend fun deleteFromPhone(request: PhoneDeleteRequest) {
+        val present = withContext(Dispatchers.IO) {
+            request.itemIds.zip(request.contentUris).partition { (_, uri) -> PhoneMedia.exists(contentResolver, uri) }
+        }
+        controller.phoneDeleted(present.second.map { it.first })
+        if (present.first.isEmpty()) return
+        phoneDeleting = present.first.map { it.first }.toLongArray()
+        val sender = PhoneMedia.deleteRequest(contentResolver, present.first.map { it.second })
+        phoneDeleteRequest.launch(IntentSenderRequest.Builder(sender).build())
+    }
+
     internal fun openSettings() = open(ScreenIntents.settings(this))
 
     internal fun openPicker() = open(ScreenIntents.picker(this))
@@ -150,5 +189,6 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val KEY_REQUESTING = "firstRun.requesting"
+        const val KEY_PHONE_DELETING = "phoneDelete.ids"
     }
 }

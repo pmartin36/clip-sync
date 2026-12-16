@@ -14,7 +14,7 @@ import dev.clipsync.ui.format.DayGroup
 import dev.clipsync.ui.format.DayGrouping
 import dev.clipsync.ui.format.Formatters
 
-enum class RowAction { UNTAG, RETRY, DELETE_REMOTE }
+enum class RowAction { UNTAG, RETRY, DELETE_PHONE, DELETE_REMOTE }
 
 data class LibraryRow(
     val itemId: Long?,
@@ -27,16 +27,18 @@ data class LibraryRow(
     val highlighted: Boolean,
     val hasRemoteFile: Boolean,
     val remoteOnly: Boolean,
+    val phoneDeleted: Boolean,
     val tapRetries: Boolean,
     val actions: List<RowAction>,
     val millis: Long,
 )
 
-data class LibraryHeader(val text: String, val fileCount: Int, val totalBytes: Long)
+/** [freeableCount] clips ([freeableBytes]) can be deleted from the phone per the last listing. */
+data class LibraryHeader(val text: String, val fileCount: Int, val totalBytes: Long, val freeableCount: Int, val freeableBytes: Long)
 
 data class Library(val header: LibraryHeader?, val groups: List<DayGroup<LibraryRow>>, val note: StatusText?)
 
-class LibraryModel(private val formatters: Formatters, val statusCopy: StatusCopy) {
+class LibraryModel(val formatters: Formatters, val statusCopy: StatusCopy) {
     private val grouping = DayGrouping(formatters)
 
     /** The only place local items and the remote listing are merged. */
@@ -55,6 +57,8 @@ class LibraryModel(private val formatters: Formatters, val statusCopy: StatusCop
             else -> null
         }
         val remoteByName = remote.orEmpty().associateBy { it.name }
+        val freeable = remote?.let { PhoneDeletion.eligible(locals, it) }.orEmpty()
+        val freeableIds = freeable.map { it.id }.toSet()
         val matched = mutableSetOf<String>()
         var total = 0L
 
@@ -67,21 +71,24 @@ class LibraryModel(private val formatters: Formatters, val statusCopy: StatusCop
             total += localSize
             val uploading = item.state == ItemState.UPLOADING
             val failed = item.state == ItemState.FAILED
+            val gone = item.phoneDeleted
             LibraryRow(
                 itemId = item.id,
                 name = item.displayName,
                 meta = "${formatters.size(localSize)} · ${formatters.time(item.dateAddedMillis)}",
-                contentUri = item.contentUri,
+                contentUri = if (gone) null else item.contentUri,
                 duration = if (TagRule.isVideo(item.mimeType) && item.durationMs != null) formatters.duration(item.durationMs) else null,
-                label = statusCopy.rowLabel(item.state, progress, current?.route, remoteOnly = false),
+                label = statusCopy.rowLabel(item.state, progress, current?.route, remoteOnly = gone),
                 progressPercent = if (uploading) (progress?.percent ?: 0) else null,
                 highlighted = uploading,
                 hasRemoteFile = match != null,
-                remoteOnly = false,
+                remoteOnly = gone,
+                phoneDeleted = gone,
                 tapRetries = failed,
-                actions = buildList {
+                actions = if (gone) listOf(RowAction.DELETE_REMOTE) else buildList {
                     add(RowAction.UNTAG)
                     if (failed) add(RowAction.RETRY)
+                    if (item.id in freeableIds) add(RowAction.DELETE_PHONE)
                     if (match != null) add(RowAction.DELETE_REMOTE)
                 },
                 millis = item.dateAddedMillis,
@@ -100,6 +107,7 @@ class LibraryModel(private val formatters: Formatters, val statusCopy: StatusCop
                 highlighted = false,
                 hasRemoteFile = true,
                 remoteOnly = true,
+                phoneDeleted = false,
                 tapRetries = false,
                 actions = listOf(RowAction.DELETE_REMOTE),
                 millis = file.mtime,
@@ -107,7 +115,10 @@ class LibraryModel(private val formatters: Formatters, val statusCopy: StatusCop
         }
         val rows = localRows + remoteRows
         val path = RemotePaths.display(settings.projectsFolder, project)
-        val header = LibraryHeader("$path · ${formatters.fileCount(rows.size)} · ${formatters.size(total)}", rows.size, total)
+        val header = LibraryHeader(
+            "$path · ${formatters.fileCount(rows.size)} · ${formatters.size(total)}", rows.size, total,
+            freeable.size, freeable.sumOf { it.sizeBytes },
+        )
         return Library(header, grouping.group(rows) { it.millis }, note)
     }
 }

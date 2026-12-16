@@ -81,6 +81,8 @@ fun SettingsScreen(
     onForget: () -> Unit,
     onAllowMobileData: (Boolean) -> Unit,
     onBatteryTurnOn: () -> Unit,
+    manageMediaOn: Boolean,
+    onManageMediaTurnOn: () -> Unit,
     onTagPhotos: (Boolean) -> Unit,
     onAutoOff: (AutoOffDelay) -> Unit,
 ) {
@@ -155,17 +157,13 @@ fun SettingsScreen(
                 Card {
                     CheckRow(SettingsCopy.ALLOW_MOBILE_DATA, SettingsCopy.ALLOW_MOBILE_DATA_HELPER, view.allowMobileData, onAllowMobileData)
                     Box(Modifier.fillMaxWidth().height(1.dp).background(DividerColor))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            Text(SettingsCopy.BATTERY, color = Palette.Text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                            Text(SettingsCopy.BATTERY_HELPER, color = Palette.Muted, fontSize = 13.sp)
-                        }
-                        if (batteryOn) {
-                            Text(batteryLabel, color = Palette.Success, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        } else {
-                            OutlinedButton(onClick = onBatteryTurnOn) { Text(batteryLabel) }
-                        }
-                    }
+                    GrantRow(SettingsCopy.BATTERY, SettingsCopy.BATTERY_HELPER, batteryOn, batteryLabel, onBatteryTurnOn)
+                }
+            }
+            Section(SettingsCopy.SECTION_PHONE) {
+                Card {
+                    val label = if (manageMediaOn) SettingsCopy.BATTERY_ON else SettingsCopy.BATTERY_TURN_ON
+                    GrantRow(SettingsCopy.MANAGE_MEDIA, SettingsCopy.MANAGE_MEDIA_HELPER, manageMediaOn, label, onManageMediaTurnOn)
                 }
             }
             Section(SettingsCopy.SECTION_YOUTUBE_MODE) {
@@ -304,6 +302,22 @@ private fun AutoOffRow(current: AutoOffDelay, currentLabel: String, onSelect: (A
                     )
                 }
             }
+        }
+    }
+}
+
+/** A special access the user grants in system settings: "On" once granted, otherwise a button that opens the grant screen. */
+@Composable
+private fun GrantRow(title: String, helper: String, on: Boolean, label: String, onTurnOn: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Palette.Text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(helper, color = Palette.Muted, fontSize = 13.sp)
+        }
+        if (on) {
+            Text(label, color = Palette.Success, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        } else {
+            OutlinedButton(onClick = onTurnOn) { Text(label) }
         }
     }
 }

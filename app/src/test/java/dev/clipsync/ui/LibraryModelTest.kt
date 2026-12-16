@@ -185,7 +185,7 @@ class LibraryModelTest {
     )
 
     @Test fun actionsMergedDone() = assertEquals(
-        listOf(RowAction.UNTAG, RowAction.DELETE_REMOTE),
+        listOf(RowAction.UNTAG, RowAction.DELETE_PHONE, RowAction.DELETE_REMOTE),
         build(listOf(item(1, "a.mp4", 100, ItemState.DONE)), ok(RemoteFile("a.mp4", 100, now))).rows()[0].actions,
     )
 
@@ -222,4 +222,40 @@ class LibraryModelTest {
         assertEquals(5_000_000L, lib.header!!.totalBytes)
         assertTrue(lib.header!!.text.endsWith(f.size(5_000_000)))
     }
+
+    @Test fun deletePhoneOnlyWhenRemoteSizeMatchesExactly() {
+        val done = item(1, "a.mp4", 100, ItemState.DONE)
+        assertFalse(RowAction.DELETE_PHONE in build(listOf(done), ok(RemoteFile("a.mp4", 99, now))).rows().single { it.itemId == 1L }.actions)
+        assertFalse(RowAction.DELETE_PHONE in build(listOf(done), null).rows()[0].actions)
+        assertFalse(RowAction.DELETE_PHONE in build(listOf(item(2, "b.mp4", 100, ItemState.QUEUED)), ok(RemoteFile("b.mp4", 100, now))).rows()[0].actions)
+    }
+
+    @Test fun headerCountsFreeableClips() {
+        val lib = build(
+            listOf(item(1, "a.mp4", 100, ItemState.DONE), item(2, "b.mp4", 50, ItemState.DONE), item(3, "c.mp4", 70, ItemState.QUEUED)),
+            ok(RemoteFile("a.mp4", 100, now), RemoteFile("b.mp4", 50, now), RemoteFile("c.mp4", 70, now)),
+        )
+        assertEquals(2, lib.header!!.freeableCount)
+        assertEquals(150L, lib.header!!.freeableBytes)
+    }
+
+    @Test fun phoneDeletedRowShowsAsOnlyOnEditingMachine() {
+        val gone = item(1, "a.mp4", 100, ItemState.DONE).copy(phoneDeleted = true)
+        val rows = build(listOf(gone), ok(RemoteFile("a.mp4", 100, now))).rows()
+        val row = rows.single()
+        assertEquals(1L, row.itemId)
+        assertTrue(row.phoneDeleted)
+        assertTrue(row.remoteOnly)
+        assertNull(row.contentUri)
+        assertEquals(StatusText("Only on editing machine", ColorToken.MUTED), row.label)
+        assertEquals(listOf(RowAction.DELETE_REMOTE), row.actions)
+    }
+
+    @Test fun phoneDeletedRowStaysWhenOffline() {
+        val gone = item(1, "a.mp4", 100, ItemState.DONE).copy(phoneDeleted = true)
+        val lib = build(listOf(gone), RemoteResult.NoRoute)
+        assertEquals(1, lib.rows().size)
+        assertEquals(0, lib.header!!.freeableCount)
+    }
+
 }

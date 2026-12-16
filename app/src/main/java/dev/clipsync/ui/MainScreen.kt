@@ -84,6 +84,10 @@ fun MainScreen(
     onAction: (LibraryRow, RowAction) -> Unit,
     onConfirmDelete: () -> Unit,
     onCancelDelete: () -> Unit,
+    onFreeUpSpace: () -> Unit,
+    onConfirmPhone: () -> Unit,
+    onCancelPhone: () -> Unit,
+    onDismissNotice: () -> Unit,
     onAddClips: () -> Unit,
     banner: MediaBanner?,
     onBannerAction: (BannerAction) -> Unit,
@@ -94,7 +98,7 @@ fun MainScreen(
                 item { AppBar(state.pill, onSettings) }
                 banner?.let { item { MediaBannerView(it, onBannerAction) } }
                 item { ModeCard(state, onPlay, onStop, onProject, onStatus) }
-                item { LibraryHeaderRow(state.library) }
+                item { LibraryHeaderRow(state.library, onFreeUpSpace) }
                 state.library.note?.let { note ->
                     item {
                         Text(note.text, color = TokenColors.color(note.color), fontSize = 13.sp,
@@ -126,6 +130,21 @@ fun MainScreen(
             text = { Text(prompt.text) },
             confirmButton = { TextButton(onClick = onConfirmDelete) { Text(MainCopy.DELETE) } },
             dismissButton = { TextButton(onClick = onCancelDelete) { Text(MainCopy.CANCEL) } },
+        )
+    }
+    state.phonePrompt?.let { prompt ->
+        AlertDialog(
+            onDismissRequest = onCancelPhone,
+            text = { Text(prompt.text) },
+            confirmButton = { TextButton(onClick = onConfirmPhone) { Text(MainCopy.DELETE) } },
+            dismissButton = { TextButton(onClick = onCancelPhone) { Text(MainCopy.CANCEL) } },
+        )
+    }
+    state.notice?.let { text ->
+        AlertDialog(
+            onDismissRequest = onDismissNotice,
+            text = { Text(text) },
+            confirmButton = { TextButton(onClick = onDismissNotice) { Text(MainCopy.OK) } },
         )
     }
 }
@@ -234,10 +253,15 @@ private fun StatusColumnView(col: StatusColumn, modifier: Modifier) {
 }
 
 @Composable
-private fun LibraryHeaderRow(library: Library) {
-    Column(Modifier.fillMaxWidth().padding(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(MainCopy.IN_THIS_PROJECT, color = Palette.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-        library.header?.let { Text(it.text, color = Palette.Muted, fontSize = 13.sp) }
+private fun LibraryHeaderRow(library: Library, onFreeUpSpace: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(start = 20.dp, top = 24.dp, end = 8.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(MainCopy.IN_THIS_PROJECT, color = Palette.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            if ((library.header?.freeableCount ?: 0) > 0) {
+                TextButton(onClick = onFreeUpSpace) { Text(MainCopy.FREE_UP_SPACE, color = Palette.Accent, fontWeight = FontWeight.SemiBold) }
+            }
+        }
+        library.header?.let { Text(it.text, color = Palette.Muted, fontSize = 13.sp, modifier = Modifier.padding(end = 12.dp)) }
     }
 }
 

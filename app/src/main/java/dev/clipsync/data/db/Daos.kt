@@ -55,6 +55,10 @@ interface TaggedItemDao {
     @Query("SELECT * FROM TaggedItem WHERE state = 'QUEUED' ORDER BY dateAddedMillis, id")
     suspend fun queuedOldestFirst(): List<TaggedItem>
 
+    /** Marks uploaded items whose phone copy was deleted; items that are not DONE are left alone. */
+    @Query("UPDATE TaggedItem SET phoneDeleted = 1 WHERE id IN (:ids) AND state = 'DONE'")
+    suspend fun markPhoneDeleted(ids: List<Long>)
+
     @Query("UPDATE TaggedItem SET state = 'QUEUED' WHERE state = 'UPLOADING'")
     suspend fun resetUploadingToQueued(): Int
 

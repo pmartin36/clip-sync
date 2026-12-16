@@ -24,7 +24,7 @@ Business logic lives in plain Kotlin classes with JVM unit tests. SFTP behavior 
 
 ## Scaffold and manifest
 
-- The app's own main manifest declares exactly these permissions: INTERNET, ACCESS_NETWORK_STATE, READ_MEDIA_VIDEO, READ_MEDIA_IMAGES, READ_MEDIA_VISUAL_USER_SELECTED, POST_NOTIFICATIONS, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS. No FOREGROUND_SERVICE permissions, no RECEIVE_BOOT_COMPLETED of its own, no `<service>` element.
+- The app's own main manifest declares exactly these permissions: INTERNET, ACCESS_NETWORK_STATE, READ_MEDIA_VIDEO, READ_MEDIA_IMAGES, READ_MEDIA_VISUAL_USER_SELECTED, POST_NOTIFICATIONS, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, MANAGE_MEDIA. No FOREGROUND_SERVICE permissions, no RECEIVE_BOOT_COMPLETED of its own, no `<service>` element.
 - Component stubs that later milestones fill: MainActivity (launcher), SettingsActivity, PickerActivity (translucent theme, `excludeFromRecents`, its own `taskAffinity`), GalleryActivity, WidgetConfigureActivity (`exported="true"`, `APPWIDGET_CONFIGURE` intent filter), `CommandReceiver` (`exported="false"`), the Glance widget receiver with widget info (4x1, `widgetFeatures="reconfigurable|configuration_optional"`, configure = WidgetConfigureActivity), and the Application class `ClipSyncApp` exposing a process-wide `appScope`.
 - Debug-only manifest declares a `dev.clipsync.debug.SET_STATE` receiver stub.
 - Theme tokens for the palette above; monochrome status-bar vector `ic_stat_clip` from the Notification mockup.

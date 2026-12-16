@@ -36,6 +36,7 @@ data class TaggedItem(
     val uploadedAt: Long?,
     val routeUsed: String?,
     @ColumnInfo(defaultValue = "0") val sourcePending: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val phoneDeleted: Boolean = false,
 )
 
 @Entity
