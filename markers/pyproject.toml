@@ -1,0 +1,21 @@
+[project]
+name = "clipsync-markers"
+version = "0.1.0"
+description = "Turn spoken \"clip sync\" phrases in videos into markers files"
+requires-python = ">=3.10"
+dependencies = [
+    "faster-whisper>=1.1",
+    "av<16",
+    "nvidia-cublas-cu12",
+    "nvidia-cudnn-cu12==9.*",
+]
+
+[project.scripts]
+clipsync-mark = "clipsync_markers:main"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+py-modules = ["clipsync_markers"]

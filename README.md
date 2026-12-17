@@ -1,6 +1,6 @@
 # Clip Sync
 
-An Android app that uploads the videos you record for YouTube straight to your editing machine. Turn on YouTube mode, record with the normal camera app, and each clip is copied over SFTP into a per-project folder (`~/Videos/YouTube/<project>` by default). Nothing gets installed on the editing machine; it only needs `sshd`.
+An Android app that uploads the videos you record for YouTube straight to your editing machine, plus `clipsync-mark`, a script for the editing machine that turns phrases you say while recording into markers. Turn on YouTube mode, record with the normal camera app, and each clip is copied over SFTP into a per-project folder (`~/Videos/YouTube/<project>` by default). The app needs nothing on the editing machine except `sshd`.
 
 ## How it works
 
@@ -14,10 +14,10 @@ An Android app that uploads the videos you record for YouTube straight to your e
 ## Screens
 
 - **Home screen widget:** start and stop the mode, switch project, and see upload progress.
-- **Notification:** shown while the mode is on or uploads are running, with Stop, Untag last and Change project.
-- **Main screen:** the current project's clips by day, showing which are on the phone, uploading, or on the editing machine. Untag, retry, or delete a file from the editing machine.
+- **Notification:** shown while the mode is on or uploads are running, with Stop and Change project.
+- **Main screen:** the current project's clips by day, showing which are on the phone, uploading, or on the editing machine. Untag, retry, delete a clip from the phone once it's on the editing machine (one at a time or all at once with Free up space), or delete a file from the editing machine.
 - **Add clips:** pick older videos or photos from the phone and add them to any project. Clips already in a project are badged and can't be picked again.
-- **Settings:** editing machine user, folder, addresses and port; Test connection; this phone's SSH key to copy or share; uploads and battery options.
+- **Settings:** editing machine user, folder, addresses and port; Test connection; this phone's SSH key to copy or share; uploads, battery and phone storage options.
 
 ## Requirements
 
@@ -50,9 +50,14 @@ The app is installed as a debug APK. It is not on the Play Store.
 5. Turn on "Unrestricted battery" in Settings. Without it, Android can hold uploads for over an hour when it decides the app is rarely used.
 6. Add the widget to the home screen, pick or create a project, and tap play.
 
+## Spoken markers (editing machine)
+
+Say "clip sync, <what happened>" while recording, then run `clipsync-mark <folder>` on the editing machine. It writes a `.markers.txt` next to each video with the time and note for each phrase. See [markers/README.md](markers/README.md) for install and usage.
+
 ## Project layout
 
 - `app/src/main/java/dev/clipsync/`: the app. Upload logic, routing and status text are plain Kotlin classes; the screens and widget render their state.
 - `app/src/test/`: JVM tests (Robolectric, an in-process SFTP server, WorkManager test driver).
+- `markers/`: `clipsync-mark`, the markers script for the editing machine, and its tests.
 - `docs/spec.md`: the product spec. `docs/specs/` has the per-milestone specs, and `docs/mockups/` the HTML mockups the screens follow.
 - `.agent_handoffs/`: plans and test evidence from the build pipeline.
