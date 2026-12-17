@@ -1,6 +1,6 @@
 # Clip Sync
 
-An Android app that uploads the videos you record for YouTube straight to your editing machine, plus `clipsync-mark`, a script for the editing machine that turns phrases you say while recording into markers. Turn on YouTube mode, record with the normal camera app, and each clip is copied over SFTP into a per-project folder (`~/Videos/YouTube/<project>` by default). The app needs nothing on the editing machine except `sshd`.
+An Android app that uploads the videos you record for YouTube straight to your editing machine, plus two tools for the editing machine: `clipsync-mark` turns phrases you say while recording into markers, and `clipsync-backup` backs the projects folder up to Google Drive. Turn on YouTube mode, record with the normal camera app, and each clip is copied over SFTP into a per-project folder (`~/Videos/YouTube/<project>` by default). The app needs nothing on the editing machine except `sshd`.
 
 ## How it works
 
@@ -52,12 +52,16 @@ The app is installed as a debug APK. It is not on the Play Store.
 
 ## Spoken markers (editing machine)
 
-Say "clip sync, <what happened>" (or "clip mark" or "mark clip") while recording, then run `clipsync-mark <folder>` on the editing machine. It writes a `.markers.txt` next to each video with the time and note for each phrase. See [markers/README.md](markers/README.md) for install and usage.
+Say "clip sync, <what happened>" (or "clip mark" or "mark clip") while recording, then run `clipsync-mark <folder>` on the editing machine. It writes a `.markers.txt` next to each video with the time and note for each phrase. See [editing-machine/README.md](editing-machine/README.md) for install and usage.
+
+## Google Drive backup (editing machine)
+
+`clipsync-backup` mirrors `~/Videos/YouTube` to a `Clip Sync` folder on Google Drive, then opens a Google Photos search for each clip now on Drive so you can delete the copy the phone backed up to Photos. See [editing-machine/README.md](editing-machine/README.md).
 
 ## Project layout
 
 - `app/src/main/java/dev/clipsync/`: the app. Upload logic, routing and status text are plain Kotlin classes; the screens and widget render their state.
 - `app/src/test/`: JVM tests (Robolectric, an in-process SFTP server, WorkManager test driver).
-- `markers/`: `clipsync-mark`, the markers script for the editing machine, and its tests.
+- `editing-machine/`: `clipsync-mark` and `clipsync-backup`, the tools that run on the editing machine, and their tests.
 - `docs/spec.md`: the product spec. `docs/specs/` has the per-milestone specs, and `docs/mockups/` the HTML mockups the screens follow.
 - `.agent_handoffs/`: plans and test evidence from the build pipeline.

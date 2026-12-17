@@ -5,6 +5,6 @@ build/
 .idea/
 *.iml
 .agent_handoffs/
-markers/.venv/
+editing-machine/.venv/
 __pycache__/
 *.egg-info/

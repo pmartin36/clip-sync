@@ -1,7 +1,7 @@
 [project]
-name = "clipsync-markers"
-version = "0.1.0"
-description = "Turn spoken \"clip sync\" phrases in videos into markers files"
+name = "clipsync-tools"
+version = "0.2.0"
+description = "Clip Sync tools for the editing machine: spoken markers and Google Drive backup"
 requires-python = ">=3.10"
 dependencies = [
     "faster-whisper>=1.1",
@@ -12,10 +12,11 @@ dependencies = [
 
 [project.scripts]
 clipsync-mark = "clipsync_markers:main"
+clipsync-backup = "clipsync_backup:main"
 
 [build-system]
 requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-py-modules = ["clipsync_markers"]
+py-modules = ["clipsync_markers", "clipsync_backup"]
