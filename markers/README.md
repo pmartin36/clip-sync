@@ -2,7 +2,7 @@
 
 Runs on the editing machine, not the phone. It turns phrases you say while recording into a markers file next to each video.
 
-While recording, say "clip sync" or "clip sync mark", then what happened:
+While recording, say "clip sync", "clip sync mark", "clip mark" or "mark clip", then what happened:
 
 > "Clip sync, the drone shot worked."
 
@@ -14,7 +14,7 @@ While recording, say "clip sync" or "clip sync mark", then what happened:
 04:10  dog ran through the frame
 ```
 
-The time is when you said "clip sync", counted from the start of the clip. The note runs until you pause or finish the sentence. Saying "clip sync" with nothing after it writes the time alone.
+The time is when you started the phrase, counted from the start of the clip. The note runs until you pause or finish the sentence. Saying the phrase with nothing after it writes the time alone.
 
 ## Usage
 

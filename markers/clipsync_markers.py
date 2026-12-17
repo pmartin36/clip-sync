@@ -1,7 +1,7 @@
 """Write spoken "clip sync" markers for every video in a folder.
 
-For each video, Whisper transcribes the audio and every "clip sync ..." or
-"clip sync mark ..." phrase becomes a line in VIDEO_NAME.markers.txt next to the
+For each video, Whisper transcribes the audio and every "clip sync ...",
+"clip sync mark ...", "clip mark ..." or "mark clip ..." phrase becomes a line in VIDEO_NAME.markers.txt next to the
 video, timed from the start of the clip:
 
     # transcribed
@@ -35,6 +35,9 @@ TRIGGERS = [
     *[[first, second]
       for first in ("clip", "clips", "klip")
       for second in ("sync", "sink", "synch", "sinc", "syncs", "sinks")],
+    ["clipmark"], ["markclip"],
+    *[[clip, mark] for clip in ("clip", "klip") for mark in ("mark", "marc")],
+    *[[mark, clip] for mark in ("mark", "marc") for clip in ("clip", "klip")],
 ]
 MARK_WORDS = {"mark", "marker", "marked", "marks"}
 PAUSE_SECONDS = 1.5
@@ -216,7 +219,7 @@ def transcribe(model, video: Path, language: str | None) -> tuple[list[Word], fl
         language=language,
         word_timestamps=True,
         vad_filter=True,
-        initial_prompt="Okay. Clip sync, the drone shot worked. Clip sync mark, nice light here.",
+        initial_prompt="Okay. Clip sync, the drone shot worked. Clip mark, nice light here. Mark clip, good take.",
     )
     words = [Word(w.word, w.start, w.end) for segment in segments for w in (segment.words or [])]
     return words, info.duration
@@ -225,7 +228,8 @@ def transcribe(model, video: Path, language: str | None) -> tuple[list[Word], fl
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="clipsync-mark",
-        description='Write VIDEO_NAME.markers.txt for each video from the "clip sync ..." phrases spoken in it. '
+        description='Write VIDEO_NAME.markers.txt for each video from the "clip sync", "clip mark" '
+                    'or "mark clip" phrases spoken in it. '
                     'Folders are searched recursively. Clips already transcribed are skipped.',
     )
     parser.add_argument("paths", nargs="+", type=Path, help="folders or video files")

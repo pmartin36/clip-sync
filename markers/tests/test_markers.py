@@ -33,6 +33,13 @@ def test_whisper_spellings():
     assert find_markers(words("Clip-sync.@5 Nice@5.3 cut.@5.6")) == [Marker(5, "Nice cut")]
 
 
+def test_clip_mark_and_mark_clip():
+    assert find_markers(words("Clip@5 mark,@5.3 nice@5.6 light.@5.9")) == [Marker(5, "nice light")]
+    assert find_markers(words("Mark@7 clip.@7.3 Good@7.6 take.@7.9")) == [Marker(7, "Good take")]
+    assert find_markers(words("clipmark@9 wow@9.3")) == [Marker(9, "wow")]
+    assert find_markers(words("clip@1 sync@1.3 mark@1.6 one@1.9")) == [Marker(1, "one")]
+
+
 def test_note_stops_at_pause():
     ws = words("clip@1 sync@1.3 good@1.6 take@1.9 now@5 talking@5.3")
     assert find_markers(ws) == [Marker(1, "good take")]

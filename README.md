@@ -52,7 +52,7 @@ The app is installed as a debug APK. It is not on the Play Store.
 
 ## Spoken markers (editing machine)
 
-Say "clip sync, <what happened>" while recording, then run `clipsync-mark <folder>` on the editing machine. It writes a `.markers.txt` next to each video with the time and note for each phrase. See [markers/README.md](markers/README.md) for install and usage.
+Say "clip sync, <what happened>" (or "clip mark" or "mark clip") while recording, then run `clipsync-mark <folder>` on the editing machine. It writes a `.markers.txt` next to each video with the time and note for each phrase. See [markers/README.md](markers/README.md) for install and usage.
 
 ## Project layout
 
