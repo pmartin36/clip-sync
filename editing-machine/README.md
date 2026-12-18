@@ -3,7 +3,7 @@
 `clipsync` runs on the editing machine, not the phone, from any folder. Its commands:
 
 - `clipsync mark` turns phrases you say while recording ("clip sync, the drone shot worked") into a `VIDEO_NAME.markers.txt` next to each video, using Whisper.
-- `clipsync backup` mirrors the projects folder (`~/Videos/YouTube`) to the backup folder (`Videos/YouTube` on the external drive labelled `Elements`), then opens Google Photos searches so you can delete the copies the phone backed up there.
+- `clipsync backup` mirrors the projects folder (`~/Videos/YouTube`) to the backup folder (`Videos/YouTube` on the external drive labelled `Elements`), then lists the newly backed-up clips by the day they were recorded and opens one Google Photos tab so you can delete the copies the phone backed up there.
 - `clipsync config` shows or changes those two folders, e.g. `clipsync config backup "/media/paul/OtherDrive/Videos/YouTube"`. Settings are stored in `~/.config/clip-sync/config.toml`.
 
 `clipsync --help` shows every command and option.

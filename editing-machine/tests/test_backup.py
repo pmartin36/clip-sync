@@ -38,20 +38,44 @@ def test_photos_candidates():
     assert too_big == ["p/big.mp4"]
 
 
-def test_photos_search_url():
-    assert b.photos_search_url("clock/PXL_20261216_201531645.mp4") == \
-        "https://photos.google.com/search/PXL_20261216_201531645"
+def test_by_day_groups_in_recording_order():
+    from datetime import datetime
+    times = {
+        "clock/c.mp4": datetime(2026, 12, 17, 15, 0),
+        "clock/a.mp4": datetime(2026, 11, 23, 21, 32),
+        "clock/b.mp4": datetime(2026, 12, 17, 9, 0),
+    }
+    assert b.by_day(list(times), times.get) == [
+        ("Mon Nov 23, 2026", ["clock/a.mp4"]),
+        ("Thu Dec 17, 2026", ["clock/b.mp4", "clock/c.mp4"]),
+    ]
 
 
-def test_clear_photos_batches(tmp_path, monkeypatch):
-    monkeypatch.setattr(b, "STATE_FILE", tmp_path / "state.txt")
+def test_recorded_at_reads_the_video_creation_time(tmp_path):
+    import subprocess
+    from datetime import timezone
+    if not shutil.which("ffmpeg"):
+        pytest.skip("ffmpeg not installed")
+    clip = tmp_path / "PXL_20261124_023205896.mp4"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "color=s=32x32:d=1", "-metadata",
+                    "creation_time=2026-11-24T02:32:42Z", str(clip)], check=True)
+    assert b.recorded_at(clip).astimezone(timezone.utc).isoformat() == "2026-11-24T02:32:42+00:00"
+
+
+def test_photos_report_opens_one_tab(capsys):
+    from datetime import datetime
     opened = []
-    answers = iter(["", "s", "q"])
-    queue = [f"p/{i}.mp4" for i in range(7)]
-    done = b.clear_photos(queue, 2, open_url=opened.append, ask=lambda _: next(answers))
-    assert done == 2
-    assert len(opened) == 6
-    assert b.read_cleared() == {"p/0.mp4", "p/1.mp4"}
+    queue = [f"clock/{i}.mp4" for i in range(25)]
+    b.photos_report(queue, Path("/x"), open_url=opened.append, when=lambda p: datetime(2026, 12, 17))
+    assert opened == [b.PHOTOS_VIDEOS_URL]
+    assert "Thu Dec 17, 2026: 25 videos" in capsys.readouterr().out
+
+
+def test_photos_report_with_photos_opens_photos_home():
+    from datetime import datetime
+    opened = []
+    b.photos_report(["p/a.mp4", "p/b.jpg"], Path("/x"), open_url=opened.append, when=lambda p: datetime(2026, 1, 1))
+    assert opened == [b.PHOTOS_URL]
 
 
 needs_rclone = pytest.mark.skipif(not shutil.which("rclone"), reason="rclone not installed")
@@ -126,6 +150,30 @@ def test_destination_kinds():
     assert b.is_local("/media/u/Elements/Clip Sync")
     assert b.is_local("~/backup")
     assert not b.is_local("gdrive:Clip Sync")
+
+
+@needs_rclone
+def test_each_clip_is_listed_once(tmp_path, separate_disk, monkeypatch, capsys):
+    from datetime import datetime
+    monkeypatch.setattr(b, "STATE_FILE", tmp_path / "state" / "listed.txt")
+    monkeypatch.setattr(b, "recorded_at", lambda p: datetime(2026, 12, 17))
+    opened = []
+    monkeypatch.setattr(b.webbrowser, "open_new_tab", opened.append)
+    src, dest = tmp_path / "src", tmp_path / "backup"
+    write(src, "clock/a.mp4")
+    write(src, "clock/a.markers.txt")
+    args = ["backup", "--source", str(src), "--dest", str(dest)]
+    assert cli(args) == 0
+    assert "    a.mp4" in capsys.readouterr().out and len(opened) == 1
+    write(src, "clock/b.mp4")
+    assert cli(args) == 0
+    out = capsys.readouterr().out
+    assert "    b.mp4" in out and "    a.mp4" not in out and len(opened) == 2
+    assert cli(args) == 0
+    assert "safe to delete" not in capsys.readouterr().out and len(opened) == 2
+    assert cli(args + ["--list-all"]) == 0
+    out = capsys.readouterr().out
+    assert "    a.mp4" in out and "    b.mp4" in out
 
 
 @needs_rclone

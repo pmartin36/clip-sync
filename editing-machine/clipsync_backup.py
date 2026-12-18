@@ -1,14 +1,14 @@
 """Back up the projects folder to an external drive (or any rclone
-destination), then help clear the copies Google Photos made of clips that are
-now safely backed up.
+destination), then list the clips now safely backed up so their Google Photos
+copies can be deleted.
 
 1. Compare the projects folder with the backup folder (path and size).
 2. Copy what's new or changed and remove from the backup what was deleted here.
    On a drive, removed and replaced files are moved to a "<backup> (deleted)"
    folder next to the backup instead of being erased.
-3. For each photo or video that is now backed up at full size, open its Google
-   Photos search in the browser, a batch at a time, so it can be deleted there.
-   Clips already handled are remembered and not opened again.
+3. List the photos and videos newly backed up at full size, grouped by the day
+   they were recorded, and open Google Photos once so they can be deleted there.
+   Each clip is listed once.
 """
 
 from __future__ import annotations
@@ -26,12 +26,13 @@ import clipsync_config
 from datetime import datetime
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import quote
 
 DEFAULT_MAX_DELETE = 10
-DEFAULT_BATCH = 10
 PHOTOS_SIZE_LIMIT = 10 * 1024**3
-STATE_FILE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "clip-sync" / "photos-cleared.txt"
+STATE_FILE = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local" / "state")) / "clip-sync" / "photos-listed.txt"
+PHOTOS_VIDEOS_URL = "https://photos.google.com/search/videos"
+PHOTOS_URL = "https://photos.google.com/"
+VIDEO_EXTENSIONS = {".mp4", ".mov", ".m4v", ".mkv", ".avi", ".3gp", ".webm"}
 
 MEDIA_EXTENSIONS = {
     ".mp4", ".mov", ".m4v", ".mkv", ".avi", ".3gp", ".webm",
@@ -93,25 +94,61 @@ def on_drive(local: dict[str, int], remote: dict[str, int]) -> list[str]:
     return sorted(p for p, size in local.items() if remote.get(p) == size)
 
 
-def photos_candidates(safe: list[str], sizes: dict[str, int], cleared: set[str]) -> tuple[list[str], list[str]]:
-    """Split the media files that are safely backed up and not yet cleared into
-    (open in Google Photos, too big for Google Photos)."""
-    media = [p for p in safe if Path(p).suffix.lower() in MEDIA_EXTENSIONS and p not in cleared]
+def photos_candidates(safe: list[str], sizes: dict[str, int], listed: set[str]) -> tuple[list[str], list[str]]:
+    """Split the media files that are safely backed up and not listed before into
+    (may be in Google Photos, too big for Google Photos)."""
+    media = [p for p in safe if Path(p).suffix.lower() in MEDIA_EXTENSIONS and p not in listed]
     return ([p for p in media if sizes[p] <= PHOTOS_SIZE_LIMIT],
             [p for p in media if sizes[p] > PHOTOS_SIZE_LIMIT])
 
 
-def photos_search_url(relative: str) -> str:
-    return "https://photos.google.com/search/" + quote(Path(relative).stem)
+def recorded_at(path: Path) -> datetime:
+    """When the clip was recorded, in local time: the video's creation time when
+    ffprobe can read it, else the file's modified time."""
+    if path.suffix.lower() in VIDEO_EXTENSIONS and shutil.which("ffprobe"):
+        result = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format_tags=creation_time", "-of", "csv=p=0", str(path)],
+            capture_output=True, text=True)
+        stamp = result.stdout.strip()
+        if result.returncode == 0 and stamp:
+            try:
+                return datetime.fromisoformat(stamp.replace("Z", "+00:00")).astimezone()
+            except ValueError:
+                pass
+    return datetime.fromtimestamp(path.stat().st_mtime).astimezone()
 
 
-def read_cleared() -> set[str]:
+def by_day(paths: list[str], when) -> list[tuple[str, list[str]]]:
+    """[(day label, paths)] oldest day first, paths in recording order."""
+    stamped = sorted((when(p), p) for p in paths)
+    days: dict[str, list[str]] = {}
+    for moment, p in stamped:
+        days.setdefault(f"{moment:%a %b} {moment.day}, {moment.year}", []).append(p)
+    return list(days.items())
+
+
+def photos_report(queue: list[str], source: Path, open_url=None, when=None) -> None:
+    open_url = open_url or webbrowser.open_new_tab
+    when = when or (lambda p: recorded_at(source / p))
+    videos_only = all(Path(p).suffix.lower() in VIDEO_EXTENSIONS for p in queue)
+    print(f"\nBacked up and safe to delete from Google Photos ({len(queue)}):")
+    for day, paths in by_day(queue, when):
+        kinds = "video" if videos_only else "file"
+        print(f"  {day}: {len(paths)} {kinds}{'' if len(paths) == 1 else 's'}")
+        for p in paths:
+            print(f"    {Path(p).name}")
+    url = PHOTOS_VIDEOS_URL if videos_only else PHOTOS_URL
+    print(f"\nOpening Google Photos{' (videos)' if videos_only else ''}: select those days there and delete them.")
+    open_url(url)
+
+
+def read_listed() -> set[str]:
     if not STATE_FILE.exists():
         return set()
     return {line.strip() for line in STATE_FILE.read_text().splitlines() if line.strip()}
 
 
-def add_cleared(paths: list[str]) -> None:
+def add_listed(paths: list[str]) -> None:
     STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
     with STATE_FILE.open("a") as f:
         f.writelines(p + "\n" for p in paths)
@@ -190,27 +227,7 @@ def sync(source: Path, dest: str, allowed_deletes: int) -> None:
     run_rclone(args)
 
 
-def clear_photos(queue: list[str], batch: int, open_url=webbrowser.open_new_tab, ask=input) -> int:
-    """Open Photos searches a batch at a time. Returns how many were marked cleared."""
-    cleared = 0
-    for start in range(0, len(queue), batch):
-        group = queue[start:start + batch]
-        print(f"\nOpening {len(group)} Google Photos search(es) ({start + 1}-{start + len(group)} of {len(queue)}):")
-        for path in group:
-            print(f"  {path}")
-            open_url(photos_search_url(path))
-        answer = ask("Delete them in Google Photos, then press Enter to mark them done "
-                     "(s = skip these for now, q = stop): ").strip().lower()
-        if answer == "q":
-            break
-        if answer == "s":
-            continue
-        add_cleared(group)
-        cleared += len(group)
-    return cleared
-
-
-HELP = "Mirror the projects folder to the backup drive, then open Google Photos searches so you can delete the copies there."
+HELP = "Mirror the projects folder to the backup drive, then list the clips you can delete from Google Photos."
 DESCRIPTION = HELP + f"""
 
 Copies the projects folder (the projects setting) to the backup folder (the
@@ -223,11 +240,11 @@ It stops before changing anything when the drive isn't plugged in (a drive
 that is plugged in but not mounted is mounted first), or when a run would
 remove more than --allow-deletes files.
 
-Then, for each photo or video now backed up at full size, it opens its Google
-Photos search in the browser a batch at a time: delete it there and press
-Enter to mark the batch done (s skips the batch, q stops). Batches marked done
-aren't opened again. Videos over 10 GB are only listed, because Google Photos
-doesn't back them up.
+Then it lists the photos and videos newly backed up at full size, grouped by
+the day they were recorded, and opens one Google Photos tab (the videos
+search) so you can select those days and delete them. Each clip is listed
+once; later runs only list what's new (--list-all lists everything again). Videos over 10 GB are left out, because
+Google Photos doesn't back them up.
 
 --dest also takes an rclone remote, such as gdrive:Clip Sync for Google
 Drive (removed files then go to Drive's trash). To connect Google Drive:
@@ -249,9 +266,8 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--dry-run", action="store_true", help="show what would change and stop")
     parser.add_argument("--allow-deletes", type=int, default=DEFAULT_MAX_DELETE, metavar="N",
                         help=f"most files a run may remove from the backup (default: {DEFAULT_MAX_DELETE})")
-    parser.add_argument("--no-photos", action="store_true", help="back up only; don't open Google Photos")
-    parser.add_argument("--batch", type=int, default=DEFAULT_BATCH, metavar="N",
-                        help=f"Photos searches opened at once (default: {DEFAULT_BATCH})")
+    parser.add_argument("--no-photos", action="store_true", help="back up only; don't list clips or open Google Photos")
+    parser.add_argument("--list-all", action="store_true", help="list every backed-up clip, including ones listed before")
 
 
 def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
@@ -293,16 +309,8 @@ def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
 
     if args.no_photos:
         return 1 if missing else 0
-    queue, too_big = photos_candidates(safe, local, read_cleared())
-    if too_big:
-        print("\nOver 10 GB, so Google Photos didn't back these up (nothing to delete there):")
-        for path in too_big:
-            print(f"  {path}")
-        add_cleared(too_big)
-    if not queue:
-        print("\nNo Google Photos copies left to clear.")
-    elif not sys.stdin.isatty():
-        print(f"\n{len(queue)} clip(s) can be cleared from Google Photos. Run clipsync backup in a terminal to open them.")
-    else:
-        clear_photos(queue, args.batch)
+    queue, too_big = photos_candidates(safe, local, set() if args.list_all else read_listed())
+    if queue:
+        photos_report(queue, source)
+    add_listed(queue + too_big)
     return 1 if missing else 0
