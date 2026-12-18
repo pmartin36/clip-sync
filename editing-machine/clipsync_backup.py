@@ -225,7 +225,7 @@ def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     if not queue:
         print("\nNo Google Photos copies left to clear.")
     elif not sys.stdin.isatty():
-        print(f"\n{len(queue)} clip(s) can be cleared from Google Photos. Run clipsync-backup in a terminal to open them.")
+        print(f"\n{len(queue)} clip(s) can be cleared from Google Photos. Run clipsync backup in a terminal to open them.")
     else:
         clear_photos(queue, args.batch)
     return 1 if missing else 0
