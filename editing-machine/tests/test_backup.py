@@ -104,7 +104,7 @@ def test_mirror_with_rclone(tmp_path, separate_disk):
     write(src, "clock/a.markers.txt")
     write(src, "clock/b.mp4.part")
     write(dest, "clock/gone.mp4")
-    assert cli(["backup", "--source", str(src), "--dest", str(dest), "--no-photos"]) == 0
+    assert cli(["backup", "--source", str(src), "--dest", str(dest)]) == 0
     assert files_under(dest) == ["clock/a.markers.txt", "clock/a.mp4"]
     deleted = list((tmp_path / "Clip Sync (deleted)").iterdir())
     assert len(deleted) == 1
@@ -116,7 +116,7 @@ def test_replaced_file_keeps_old_version(tmp_path, separate_disk):
     src, dest = tmp_path / "src", tmp_path / "Clip Sync"
     write(src, "clock/a.markers.txt", b"new notes")
     write(dest, "clock/a.markers.txt", b"old")
-    assert cli(["backup", "--source", str(src), "--dest", str(dest), "--no-photos"]) == 0
+    assert cli(["backup", "--source", str(src), "--dest", str(dest)]) == 0
     assert (dest / "clock/a.markers.txt").read_bytes() == b"new notes"
     [old] = list((tmp_path / "Clip Sync (deleted)").rglob("a.markers.txt"))
     assert old.read_bytes() == b"old"
@@ -153,7 +153,7 @@ def test_destination_kinds():
 
 
 @needs_rclone
-def test_each_clip_is_listed_once(tmp_path, separate_disk, monkeypatch, capsys):
+def test_photos_flag_lists_each_clip_once(tmp_path, separate_disk, monkeypatch, capsys):
     from datetime import datetime
     monkeypatch.setattr(b, "STATE_FILE", tmp_path / "state" / "listed.txt")
     monkeypatch.setattr(b, "recorded_at", lambda p: datetime(2026, 12, 17))
@@ -162,7 +162,9 @@ def test_each_clip_is_listed_once(tmp_path, separate_disk, monkeypatch, capsys):
     src, dest = tmp_path / "src", tmp_path / "backup"
     write(src, "clock/a.mp4")
     write(src, "clock/a.markers.txt")
-    args = ["backup", "--source", str(src), "--dest", str(dest)]
+    assert cli(["backup", "--source", str(src), "--dest", str(dest)]) == 0
+    assert "safe to delete" not in capsys.readouterr().out and opened == []
+    args = ["backup", "--source", str(src), "--dest", str(dest), "--photos"]
     assert cli(args) == 0
     assert "    a.mp4" in capsys.readouterr().out and len(opened) == 1
     write(src, "clock/b.mp4")
@@ -171,7 +173,7 @@ def test_each_clip_is_listed_once(tmp_path, separate_disk, monkeypatch, capsys):
     assert "    b.mp4" in out and "    a.mp4" not in out and len(opened) == 2
     assert cli(args) == 0
     assert "safe to delete" not in capsys.readouterr().out and len(opened) == 2
-    assert cli(args + ["--list-all"]) == 0
+    assert cli(args + ["--all"]) == 0
     out = capsys.readouterr().out
     assert "    a.mp4" in out and "    b.mp4" in out
 
@@ -182,7 +184,7 @@ def test_delete_limit_stops_before_changing_anything(tmp_path, separate_disk):
     write(src, "clock/a.mp4")
     for i in range(3):
         write(dest, f"clock/old{i}.mp4")
-    assert cli(["backup", "--source", str(src), "--dest", str(dest), "--no-photos", "--allow-deletes", "2"]) == 1
+    assert cli(["backup", "--source", str(src), "--dest", str(dest), "--allow-deletes", "2"]) == 1
     assert len(list(dest.rglob("*.mp4"))) == 3
     assert not (dest / "clock/a.mp4").exists()
 

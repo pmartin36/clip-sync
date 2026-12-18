@@ -1,14 +1,14 @@
 """Back up the projects folder to an external drive (or any rclone
-destination), then list the clips now safely backed up so their Google Photos
-copies can be deleted.
+destination). With --photos, also list the clips now safely backed up and open
+Google Photos so their copies there can be deleted.
 
 1. Compare the projects folder with the backup folder (path and size).
 2. Copy what's new or changed and remove from the backup what was deleted here.
    On a drive, removed and replaced files are moved to a "<backup> (deleted)"
    folder next to the backup instead of being erased.
-3. List the photos and videos newly backed up at full size, grouped by the day
-   they were recorded, and open Google Photos once so they can be deleted there.
-   Each clip is listed once.
+3. With --photos: list the photos and videos backed up at full size that no
+   earlier --photos run listed, grouped by the day they were recorded, and open
+   Google Photos once so they can be deleted there.
 """
 
 from __future__ import annotations
@@ -227,7 +227,7 @@ def sync(source: Path, dest: str, allowed_deletes: int) -> None:
     run_rclone(args)
 
 
-HELP = "Mirror the projects folder to the backup drive, then list the clips you can delete from Google Photos."
+HELP = "Mirror the projects folder to the backup drive (--photos: also show what you can delete from Google Photos)."
 DESCRIPTION = HELP + f"""
 
 Copies the projects folder (the projects setting) to the backup folder (the
@@ -240,11 +240,12 @@ It stops before changing anything when the drive isn't plugged in (a drive
 that is plugged in but not mounted is mounted first), or when a run would
 remove more than --allow-deletes files.
 
-Then it lists the photos and videos newly backed up at full size, grouped by
-the day they were recorded, and opens one Google Photos tab (the videos
-search) so you can select those days and delete them. Each clip is listed
-once; later runs only list what's new (--list-all lists everything again). Videos over 10 GB are left out, because
-Google Photos doesn't back them up.
+With --photos, after backing up it lists the photos and videos backed up at
+full size, grouped by the day they were recorded, and opens one Google Photos
+tab (the videos search) so you can select those days and delete them. Each
+clip is listed by one --photos run; later ones list only what's new (add --all
+to list everything again). Videos over 10 GB are left out, because Google
+Photos doesn't back them up.
 
 --dest also takes an rclone remote, such as gdrive:Clip Sync for Google
 Drive (removed files then go to Drive's trash). To connect Google Drive:
@@ -266,8 +267,9 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--dry-run", action="store_true", help="show what would change and stop")
     parser.add_argument("--allow-deletes", type=int, default=DEFAULT_MAX_DELETE, metavar="N",
                         help=f"most files a run may remove from the backup (default: {DEFAULT_MAX_DELETE})")
-    parser.add_argument("--no-photos", action="store_true", help="back up only; don't list clips or open Google Photos")
-    parser.add_argument("--list-all", action="store_true", help="list every backed-up clip, including ones listed before")
+    parser.add_argument("--photos", action="store_true",
+                        help="after backing up, show the clips you can delete from Google Photos and open it")
+    parser.add_argument("--all", action="store_true", help="with --photos, also list clips an earlier --photos run listed")
 
 
 def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
@@ -307,10 +309,12 @@ def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     for path in missing:
         print(f"  not backed up yet: {path}")
 
-    if args.no_photos:
+    if not args.photos:
         return 1 if missing else 0
-    queue, too_big = photos_candidates(safe, local, set() if args.list_all else read_listed())
+    queue, too_big = photos_candidates(safe, local, set() if args.all else read_listed())
     if queue:
         photos_report(queue, source)
+    else:
+        print("\nNo newly backed-up clips to delete from Google Photos (--all lists every one again).")
     add_listed(queue + too_big)
     return 1 if missing else 0
