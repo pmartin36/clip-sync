@@ -24,6 +24,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+import clipsync_config
+
 VIDEO_EXTENSIONS = {".mp4", ".mov", ".m4v", ".mkv", ".avi", ".mts", ".m2ts", ".webm", ".3gp"}
 SIDECAR_SUFFIX = ".markers.txt"
 TRANSCRIBED = "# transcribed"
@@ -225,7 +227,6 @@ def transcribe(model, video: Path, language: str | None) -> tuple[list[Word], fl
     return words, info.duration
 
 
-PROJECTS_FOLDER = Path.home() / "Videos" / "YouTube"
 
 HELP = 'Write VIDEO_NAME.markers.txt next to each video from the "clip sync", "clip mark" or "mark clip" phrases spoken in it.'
 DESCRIPTION = HELP + """
@@ -237,8 +238,8 @@ by time. To transcribe a clip again, delete its "# transcribed" line."""
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("paths", nargs="*", type=Path, default=[PROJECTS_FOLDER],
-                        help=f"folders or video files (default: {PROJECTS_FOLDER})")
+    parser.add_argument("paths", nargs="*", type=Path,
+                        help="folders or video files (default: the projects setting, see clipsync config)")
     parser.add_argument("--model", default="large-v3", help="Whisper model (default: large-v3)")
     parser.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto",
                         help="auto uses the NVIDIA GPU when there is one (default: auto)")
@@ -246,7 +247,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
-    args.paths = [p.expanduser() for p in args.paths]
+    args.paths = [p.expanduser() for p in (args.paths or [Path(clipsync_config.get("projects"))])]
     missing = [p for p in args.paths if not p.exists()]
     if missing:
         parser.error(f"not found: {', '.join(map(str, missing))}")

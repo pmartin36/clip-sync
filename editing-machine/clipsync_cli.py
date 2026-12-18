@@ -6,11 +6,13 @@ import argparse
 import sys
 
 import clipsync_backup
+import clipsync_config
 import clipsync_markers
 
 COMMANDS = {
     "mark": clipsync_markers,
     "backup": clipsync_backup,
+    "config": clipsync_config,
 }
 
 

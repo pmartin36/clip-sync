@@ -108,6 +108,20 @@ def test_unplugged_drive_copies_nothing(tmp_path):
     assert not (tmp_path / "media").exists()
 
 
+def test_read_only_folder_on_the_drive_is_explained(tmp_path, separate_disk):
+    src = tmp_path / "src"
+    write(src, "clock/a.mp4")
+    videos = tmp_path / "drive" / "Videos"
+    videos.mkdir(parents=True)
+    videos.chmod(0o555)
+    try:
+        with pytest.raises(SystemExit) as stop:
+            cli(["backup", "--source", str(src), "--dest", str(videos / "YouTube")])
+        assert "chmod u+w" in str(stop.value)
+    finally:
+        videos.chmod(0o755)
+
+
 def test_destination_kinds():
     assert b.is_local("/media/u/Elements/Clip Sync")
     assert b.is_local("~/backup")

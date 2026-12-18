@@ -21,13 +21,13 @@ import shutil
 import subprocess
 import sys
 import webbrowser
+
+import clipsync_config
 from datetime import datetime
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote
 
-DEFAULT_SOURCE = Path.home() / "Videos" / "YouTube"
-DEFAULT_DEST = f"/media/{getpass.getuser()}/Elements/Clip Sync"
 DEFAULT_MAX_DELETE = 10
 DEFAULT_BATCH = 10
 PHOTOS_SIZE_LIMIT = 10 * 1024**3
@@ -172,9 +172,13 @@ def check_drive(source: Path, dest: str) -> None:
     folder, so an unplugged drive never turns into a copy on the internal disk."""
     path = Path(dest).expanduser()
     mount_if_plugged_in(path)
-    if same_disk(nearest_existing(path), source):
+    existing = nearest_existing(path)
+    if same_disk(existing, source):
         sys.exit(f"The backup drive isn't plugged in or mounted ({path} would be on the same disk as "
                  f"{source}), so nothing was copied.")
+    if existing != path and not os.access(existing, os.W_OK):
+        sys.exit(f"Can't create folders in {existing}. If it's on a Windows (NTFS) drive, its read-only flag is "
+                 f"probably set; clear it with:\n  chmod u+w \"{existing}\"")
 
 
 def sync(source: Path, dest: str, allowed_deletes: int) -> None:
@@ -209,10 +213,11 @@ def clear_photos(queue: list[str], batch: int, open_url=webbrowser.open_new_tab,
 HELP = "Mirror the projects folder to the backup drive, then open Google Photos searches so you can delete the copies there."
 DESCRIPTION = HELP + f"""
 
-Copies new and changed files to {DEFAULT_DEST} and removes from
-the backup what was deleted here. Removed and replaced files aren't erased:
-they move to "Clip Sync (deleted)/<date and time>" next to the backup, to be
-emptied by hand. Hidden files and .part uploads are left out.
+Copies the projects folder (the projects setting) to the backup folder (the
+backup setting; see clipsync config) and removes from the backup what was
+deleted here. Removed and replaced files aren't erased: they move to
+"<backup folder> (deleted)/<date and time>" next to the backup, to be emptied
+by hand. Hidden files and .part uploads are left out.
 
 It stops before changing anything when the drive isn't plugged in (a drive
 that is plugged in but not mounted is mounted first), or when a run would
@@ -239,8 +244,8 @@ backup then says so, and this signs in again:
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE, help=f"folder to back up (default: {DEFAULT_SOURCE})")
-    parser.add_argument("--dest", default=DEFAULT_DEST, help=f"backup folder or rclone remote (default: {DEFAULT_DEST})")
+    parser.add_argument("--source", type=Path, help="folder to back up, for this run only (default: the projects setting)")
+    parser.add_argument("--dest", help="backup folder or rclone remote, for this run only (default: the backup setting)")
     parser.add_argument("--dry-run", action="store_true", help="show what would change and stop")
     parser.add_argument("--allow-deletes", type=int, default=DEFAULT_MAX_DELETE, metavar="N",
                         help=f"most files a run may remove from the backup (default: {DEFAULT_MAX_DELETE})")
@@ -250,14 +255,14 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
-    source = args.source.expanduser()
+    source = (args.source or Path(clipsync_config.get("projects"))).expanduser()
     if not source.is_dir():
         sys.exit(f"{source} isn't a folder.")
     local = local_files(source)
     if not local:
         sys.exit(f"{source} is empty, so nothing was backed up or deleted.")
 
-    dest = args.dest
+    dest = args.dest or clipsync_config.get("backup")
     if is_local(dest):
         check_drive(source, dest)
         dest = str(Path(dest).expanduser())

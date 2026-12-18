@@ -56,7 +56,7 @@ Say "clip sync, <what happened>" (or "clip mark" or "mark clip") while recording
 
 ## Backup (editing machine)
 
-`clipsync backup` mirrors `~/Videos/YouTube` to a `Clip Sync` folder on an external drive, then opens a Google Photos search for each clip now backed up so you can delete the copy the phone backed up to Photos. See [editing-machine/README.md](editing-machine/README.md).
+`clipsync backup` mirrors `~/Videos/YouTube` to `Videos/YouTube` on an external drive (change either with `clipsync config`), then opens a Google Photos search for each clip now backed up so you can delete the copy the phone backed up to Photos. See [editing-machine/README.md](editing-machine/README.md).
 
 ## Project layout
 
