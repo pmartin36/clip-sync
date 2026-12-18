@@ -11,12 +11,11 @@ dependencies = [
 ]
 
 [project.scripts]
-clipsync-mark = "clipsync_markers:main"
-clipsync-backup = "clipsync_backup:main"
+clipsync = "clipsync_cli:main"
 
 [build-system]
 requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-py-modules = ["clipsync_markers", "clipsync_backup"]
+py-modules = ["clipsync_cli", "clipsync_markers", "clipsync_backup"]

@@ -225,19 +225,28 @@ def transcribe(model, video: Path, language: str | None) -> tuple[list[Word], fl
     return words, info.duration
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        prog="clipsync-mark",
-        description='Write VIDEO_NAME.markers.txt for each video from the "clip sync", "clip mark" '
-                    'or "mark clip" phrases spoken in it. '
-                    'Folders are searched recursively. Clips already transcribed are skipped.',
-    )
-    parser.add_argument("paths", nargs="+", type=Path, help="folders or video files")
-    parser.add_argument("--model", default="large-v3", help="Whisper model (default: large-v3)")
-    parser.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
-    parser.add_argument("--language", default="en", help='spoken language (default: en, "auto" to detect)')
-    args = parser.parse_args(argv)
+PROJECTS_FOLDER = Path.home() / "Videos" / "YouTube"
 
+HELP = 'Write VIDEO_NAME.markers.txt next to each video from the "clip sync", "clip mark" or "mark clip" phrases spoken in it.'
+DESCRIPTION = HELP + """
+
+Folders are searched recursively. A video is skipped when its markers file
+has the "# transcribed" line, so running it again only processes new clips.
+Notes already in a markers file are kept and the voice markers are merged in
+by time. To transcribe a clip again, delete its "# transcribed" line."""
+
+
+def add_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("paths", nargs="*", type=Path, default=[PROJECTS_FOLDER],
+                        help=f"folders or video files (default: {PROJECTS_FOLDER})")
+    parser.add_argument("--model", default="large-v3", help="Whisper model (default: large-v3)")
+    parser.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto",
+                        help="auto uses the NVIDIA GPU when there is one (default: auto)")
+    parser.add_argument("--language", default="en", help='spoken language (default: en, "auto" to detect)')
+
+
+def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    args.paths = [p.expanduser() for p in args.paths]
     missing = [p for p in args.paths if not p.exists()]
     if missing:
         parser.error(f"not found: {', '.join(map(str, missing))}")
@@ -266,7 +275,3 @@ def main(argv: list[str] | None = None) -> int:
         write_atomic(sidecar, merge(existing, found, duration))
         print(f"  {len(found)} marker(s), {time.monotonic() - began:.0f}s")
     return 1 if failed else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())

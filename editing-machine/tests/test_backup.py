@@ -8,6 +8,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import clipsync_backup as b  # noqa: E402
+from clipsync_cli import main as cli  # noqa: E402
 
 GB = 1024**3
 
@@ -69,7 +70,7 @@ def test_mirror_with_rclone(tmp_path):
     write(src, "clock/a.markers.txt")
     write(src, "clock/b.mp4.part")
     write(dest, "clock/gone.mp4")
-    assert b.main(["--source", str(src), "--dest", str(dest), "--no-photos"]) == 0
+    assert cli(["backup", "--source", str(src), "--dest", str(dest), "--no-photos"]) == 0
     files = sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file())
     assert files == ["clock/a.markers.txt", "clock/a.mp4"]
 
@@ -80,7 +81,7 @@ def test_delete_limit_stops_before_changing_anything(tmp_path):
     write(src, "clock/a.mp4")
     for i in range(3):
         write(dest, f"clock/old{i}.mp4")
-    assert b.main(["--source", str(src), "--dest", str(dest), "--no-photos", "--allow-deletes", "2"]) == 1
+    assert cli(["backup", "--source", str(src), "--dest", str(dest), "--no-photos", "--allow-deletes", "2"]) == 1
     assert len(list(dest.rglob("*.mp4"))) == 3
     assert not (dest / "clock/a.mp4").exists()
 
@@ -88,4 +89,4 @@ def test_delete_limit_stops_before_changing_anything(tmp_path):
 def test_empty_source_refuses(tmp_path):
     (tmp_path / "src").mkdir()
     with pytest.raises(SystemExit):
-        b.main(["--source", str(tmp_path / "src"), "--dest", str(tmp_path / "drive")])
+        cli(["backup", "--source", str(tmp_path / "src"), "--dest", str(tmp_path / "drive")])

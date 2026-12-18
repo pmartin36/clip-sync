@@ -120,7 +120,7 @@ def human(n: float) -> str:
 def run_rclone(args: list[str], capture: bool = False, check: bool = True) -> subprocess.CompletedProcess:
     rclone = shutil.which("rclone")
     if not rclone:
-        sys.exit("rclone isn't installed. See editing-machine/README.md.")
+        sys.exit("rclone isn't installed. See clipsync --help.")
     result = subprocess.run([rclone, *args], text=True, capture_output=capture)
     if check and result.returncode != 0:
         sys.exit(f"rclone {args[0]} failed (exit {result.returncode}).")
@@ -154,21 +154,34 @@ def clear_photos(queue: list[str], batch: int, open_url=webbrowser.open_new_tab,
     return cleared
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        prog="clipsync-backup",
-        description="Mirror the projects folder to Google Drive, then open Google Photos searches "
-                    "for the clips now on Drive so their Photos copies can be deleted.",
-    )
+HELP = "Mirror the projects folder to Google Drive, then open Google Photos searches so you can delete the copies there."
+DESCRIPTION = HELP + """
+
+Uploads new and changed files and deletes from Drive what was deleted here
+(Drive keeps deleted files in its trash for 30 days). Hidden files and .part
+uploads are left out. If a run would delete more than --allow-deletes files,
+it stops before changing anything. Then, for each photo or video now on Drive
+at full size, it opens its Google Photos search in the browser a batch at a
+time: delete it there and press Enter to mark the batch done (s skips the
+batch, q stops). Batches marked done aren't opened again. Videos over 10 GB
+are only listed, because Google Photos doesn't back them up.
+
+Connect Google Drive once with:
+  rclone config create gdrive drive scope=drive.file"""
+
+
+def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE, help=f"folder to back up (default: {DEFAULT_SOURCE})")
     parser.add_argument("--dest", default=DEFAULT_DEST, help=f"rclone destination (default: {DEFAULT_DEST})")
     parser.add_argument("--dry-run", action="store_true", help="show what would change and stop")
     parser.add_argument("--allow-deletes", type=int, default=DEFAULT_MAX_DELETE, metavar="N",
-                        help=f"most files the backup may delete from Drive in one run (default: {DEFAULT_MAX_DELETE})")
+                        help=f"most files a run may delete from Drive (default: {DEFAULT_MAX_DELETE})")
     parser.add_argument("--no-photos", action="store_true", help="back up only; don't open Google Photos")
-    parser.add_argument("--batch", type=int, default=DEFAULT_BATCH, help=f"Photos searches opened at once (default: {DEFAULT_BATCH})")
-    args = parser.parse_args(argv)
+    parser.add_argument("--batch", type=int, default=DEFAULT_BATCH, metavar="N",
+                        help=f"Photos searches opened at once (default: {DEFAULT_BATCH})")
 
+
+def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     source = args.source.expanduser()
     if not source.is_dir():
         sys.exit(f"{source} isn't a folder.")
@@ -216,7 +229,3 @@ def main(argv: list[str] | None = None) -> int:
     else:
         clear_photos(queue, args.batch)
     return 1 if missing else 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
