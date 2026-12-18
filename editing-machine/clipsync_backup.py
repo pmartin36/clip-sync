@@ -1,10 +1,12 @@
-"""Back up the projects folder to Google Drive, then help clear the copies
-Google Photos made of clips that are now safely on Drive.
+"""Back up the projects folder to an external drive (or any rclone
+destination), then help clear the copies Google Photos made of clips that are
+now safely backed up.
 
-1. Compare the local folder with the Drive folder (path and size).
-2. Upload what's new or changed and delete from Drive what was deleted here.
-   Drive keeps deleted files in its trash for 30 days.
-3. For each photo or video that is now on Drive at full size, open its Google
+1. Compare the projects folder with the backup folder (path and size).
+2. Copy what's new or changed and remove from the backup what was deleted here.
+   On a drive, removed and replaced files are moved to a "<backup> (deleted)"
+   folder next to the backup instead of being erased.
+3. For each photo or video that is now backed up at full size, open its Google
    Photos search in the browser, a batch at a time, so it can be deleted there.
    Clips already handled are remembered and not opened again.
 """
@@ -12,18 +14,20 @@ Google Photos made of clips that are now safely on Drive.
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import os
 import shutil
 import subprocess
 import sys
 import webbrowser
+from datetime import datetime
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote
 
 DEFAULT_SOURCE = Path.home() / "Videos" / "YouTube"
-DEFAULT_DEST = "gdrive:Clip Sync"
+DEFAULT_DEST = f"/media/{getpass.getuser()}/Elements/Clip Sync"
 DEFAULT_MAX_DELETE = 10
 DEFAULT_BATCH = 10
 PHOTOS_SIZE_LIMIT = 10 * 1024**3
@@ -33,7 +37,7 @@ MEDIA_EXTENSIONS = {
     ".mp4", ".mov", ".m4v", ".mkv", ".avi", ".3gp", ".webm",
     ".jpg", ".jpeg", ".png", ".heic", ".heif", ".webp", ".dng", ".gif",
 }
-# Hidden files, partial uploads and temp files never go to Drive.
+# Hidden files, partial uploads and temp files are never backed up.
 RCLONE_FILTERS = ["--exclude", ".*", "--exclude", ".*/**", "--exclude", "*.part"]
 
 
@@ -68,7 +72,7 @@ def remote_files(dest: str) -> dict[str, int]:
             return {}
         if "didn't find section in config file" in result.stderr:
             remote = dest.split(":", 1)[0]
-            sys.exit(f"Google Drive isn't connected yet. See \"Connect Google Drive\" in clipsync --help.")
+            sys.exit("Google Drive isn't connected yet. See clipsync --help.")
         if "invalid_grant" in result.stderr or "empty token found" in result.stderr:
             remote = dest.split(":", 1)[0]
             sys.exit(f"rclone isn't signed in to Google Drive (Google signs it out every 7 days while the "
@@ -85,12 +89,12 @@ def make_plan(local: dict[str, int], remote: dict[str, int]) -> Plan:
 
 
 def on_drive(local: dict[str, int], remote: dict[str, int]) -> list[str]:
-    """Local files that Drive has at exactly the same size."""
+    """Local files that the backup has at exactly the same size."""
     return sorted(p for p, size in local.items() if remote.get(p) == size)
 
 
 def photos_candidates(safe: list[str], sizes: dict[str, int], cleared: set[str]) -> tuple[list[str], list[str]]:
-    """Split the media files that are safely on Drive and not yet cleared into
+    """Split the media files that are safely backed up and not yet cleared into
     (open in Google Photos, too big for Google Photos)."""
     media = [p for p in safe if Path(p).suffix.lower() in MEDIA_EXTENSIONS and p not in cleared]
     return ([p for p in media if sizes[p] <= PHOTOS_SIZE_LIMIT],
@@ -131,8 +135,52 @@ def run_rclone(args: list[str], capture: bool = False, check: bool = True) -> su
     return result
 
 
+def is_local(dest: str) -> bool:
+    """True for a folder path, false for an rclone remote such as gdrive:Clip Sync."""
+    return dest.startswith(("/", "~", ".")) or ":" not in dest
+
+
+def deleted_folder(dest: str, now: datetime) -> Path:
+    """Where a run moves the files it removes or replaces on a drive."""
+    backup = Path(dest).expanduser()
+    return backup.parent / f"{backup.name} (deleted)" / now.strftime("%Y-%m-%d %H%M%S")
+
+
+def nearest_existing(path: Path) -> Path:
+    while not path.exists():
+        path = path.parent
+    return path
+
+
+def mount_if_plugged_in(dest: Path) -> None:
+    """Mount /media/<user>/<label> when a drive with that label is plugged in but not mounted."""
+    parts = dest.parts
+    if len(parts) < 4 or parts[:3] != ("/", "media", getpass.getuser()):
+        return
+    mountpoint = Path(*parts[:4])
+    device = Path("/dev/disk/by-label") / parts[3]
+    if not os.path.ismount(mountpoint) and device.exists() and shutil.which("udisksctl"):
+        subprocess.run(["udisksctl", "mount", "-b", str(device)], capture_output=True, text=True)
+
+
+def same_disk(a: Path, b: Path) -> bool:
+    return a.stat().st_dev == b.stat().st_dev
+
+
+def check_drive(source: Path, dest: str) -> None:
+    """Stop unless a folder destination is on a different disk from the projects
+    folder, so an unplugged drive never turns into a copy on the internal disk."""
+    path = Path(dest).expanduser()
+    mount_if_plugged_in(path)
+    if same_disk(nearest_existing(path), source):
+        sys.exit(f"The backup drive isn't plugged in or mounted ({path} would be on the same disk as "
+                 f"{source}), so nothing was copied.")
+
+
 def sync(source: Path, dest: str, allowed_deletes: int) -> None:
     args = ["sync", str(source), dest, *RCLONE_FILTERS, "--max-delete", str(allowed_deletes)]
+    if is_local(dest):
+        args += ["--backup-dir", str(deleted_folder(dest, datetime.now()))]
     if sys.stdout.isatty():
         args.append("--progress")
     run_rclone(args)
@@ -158,19 +206,26 @@ def clear_photos(queue: list[str], batch: int, open_url=webbrowser.open_new_tab,
     return cleared
 
 
-HELP = "Mirror the projects folder to Google Drive, then open Google Photos searches so you can delete the copies there."
-DESCRIPTION = HELP + """
+HELP = "Mirror the projects folder to the backup drive, then open Google Photos searches so you can delete the copies there."
+DESCRIPTION = HELP + f"""
 
-Uploads new and changed files and deletes from Drive what was deleted here
-(Drive keeps deleted files in its trash for 30 days). Hidden files and .part
-uploads are left out. If a run would delete more than --allow-deletes files,
-it stops before changing anything. Then, for each photo or video now on Drive
-at full size, it opens its Google Photos search in the browser a batch at a
-time: delete it there and press Enter to mark the batch done (s skips the
-batch, q stops). Batches marked done aren't opened again. Videos over 10 GB
-are only listed, because Google Photos doesn't back them up.
+Copies new and changed files to {DEFAULT_DEST} and removes from
+the backup what was deleted here. Removed and replaced files aren't erased:
+they move to "Clip Sync (deleted)/<date and time>" next to the backup, to be
+emptied by hand. Hidden files and .part uploads are left out.
 
-Connect Google Drive (once):
+It stops before changing anything when the drive isn't plugged in (a drive
+that is plugged in but not mounted is mounted first), or when a run would
+remove more than --allow-deletes files.
+
+Then, for each photo or video now backed up at full size, it opens its Google
+Photos search in the browser a batch at a time: delete it there and press
+Enter to mark the batch done (s skips the batch, q stops). Batches marked done
+aren't opened again. Videos over 10 GB are only listed, because Google Photos
+doesn't back them up.
+
+--dest also takes an rclone remote, such as gdrive:Clip Sync for Google
+Drive (removed files then go to Drive's trash). To connect Google Drive:
   1. In the Google Cloud console, create a project and enable the Google
      Drive API.
   2. In Google Auth Platform, set it up with audience External, add your own
@@ -185,10 +240,10 @@ backup then says so, and this signs in again:
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE, help=f"folder to back up (default: {DEFAULT_SOURCE})")
-    parser.add_argument("--dest", default=DEFAULT_DEST, help=f"rclone destination (default: {DEFAULT_DEST})")
+    parser.add_argument("--dest", default=DEFAULT_DEST, help=f"backup folder or rclone remote (default: {DEFAULT_DEST})")
     parser.add_argument("--dry-run", action="store_true", help="show what would change and stop")
     parser.add_argument("--allow-deletes", type=int, default=DEFAULT_MAX_DELETE, metavar="N",
-                        help=f"most files a run may delete from Drive (default: {DEFAULT_MAX_DELETE})")
+                        help=f"most files a run may remove from the backup (default: {DEFAULT_MAX_DELETE})")
     parser.add_argument("--no-photos", action="store_true", help="back up only; don't open Google Photos")
     parser.add_argument("--batch", type=int, default=DEFAULT_BATCH, metavar="N",
                         help=f"Photos searches opened at once (default: {DEFAULT_BATCH})")
@@ -202,30 +257,34 @@ def run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     if not local:
         sys.exit(f"{source} is empty, so nothing was backed up or deleted.")
 
-    remote = remote_files(args.dest)
+    dest = args.dest
+    if is_local(dest):
+        check_drive(source, dest)
+        dest = str(Path(dest).expanduser())
+    remote = remote_files(dest)
     plan = make_plan(local, remote)
-    print(f"{source} -> {args.dest}")
-    print(f"  {len(plan.upload)} to upload ({human(plan.upload_bytes)}), {len(plan.delete)} to delete from Drive")
+    print(f"{source} -> {dest}")
+    print(f"  {len(plan.upload)} to copy ({human(plan.upload_bytes)}), {len(plan.delete)} to remove from the backup")
     for path in plan.delete:
-        print(f"  delete: {path}")
+        print(f"  remove: {path}")
 
     if args.dry_run:
         for path in plan.upload:
-            print(f"  upload: {path}")
+            print(f"  copy: {path}")
         return 0
     if len(plan.delete) > args.allow_deletes:
-        print(f"\nStopped: this would delete {len(plan.delete)} files from Drive, more than the limit of "
+        print(f"\nStopped: this would remove {len(plan.delete)} files from the backup, more than the limit of "
               f"{args.allow_deletes}. If that's right, run again with --allow-deletes {len(plan.delete)}.")
         return 1
 
     if plan.upload or plan.delete:
-        sync(source, args.dest, args.allow_deletes)
-        remote = remote_files(args.dest)
+        sync(source, dest, args.allow_deletes)
+        remote = remote_files(dest)
     safe = on_drive(local, remote)
     missing = sorted(set(local) - set(safe))
-    print(f"\n{len(safe)} of {len(local)} files are on Drive.")
+    print(f"\n{len(safe)} of {len(local)} files are backed up.")
     for path in missing:
-        print(f"  not on Drive yet: {path}")
+        print(f"  not backed up yet: {path}")
 
     if args.no_photos:
         return 1 if missing else 0

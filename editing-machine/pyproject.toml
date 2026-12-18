@@ -1,7 +1,7 @@
 [project]
 name = "clipsync-tools"
 version = "0.2.0"
-description = "Clip Sync tools for the editing machine: spoken markers and Google Drive backup"
+description = "Clip Sync tools for the editing machine: spoken markers and backup"
 requires-python = ">=3.10"
 dependencies = [
     "faster-whisper>=1.1",

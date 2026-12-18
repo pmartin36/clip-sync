@@ -63,20 +63,59 @@ def write(root, name, data=b"x"):
     f.write_bytes(data)
 
 
+@pytest.fixture
+def separate_disk(monkeypatch):
+    """Treat tmp_path folders as if the backup were on its own drive."""
+    monkeypatch.setattr(b, "same_disk", lambda a, c: False)
+
+
+def files_under(root):
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+
+
 @needs_rclone
-def test_mirror_with_rclone(tmp_path):
-    src, dest = tmp_path / "src", tmp_path / "drive"
+def test_mirror_with_rclone(tmp_path, separate_disk):
+    src, dest = tmp_path / "src", tmp_path / "Clip Sync"
     write(src, "clock/a.mp4", b"aaaa")
     write(src, "clock/a.markers.txt")
     write(src, "clock/b.mp4.part")
     write(dest, "clock/gone.mp4")
     assert cli(["backup", "--source", str(src), "--dest", str(dest), "--no-photos"]) == 0
-    files = sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file())
-    assert files == ["clock/a.markers.txt", "clock/a.mp4"]
+    assert files_under(dest) == ["clock/a.markers.txt", "clock/a.mp4"]
+    deleted = list((tmp_path / "Clip Sync (deleted)").iterdir())
+    assert len(deleted) == 1
+    assert files_under(deleted[0]) == ["clock/gone.mp4"]
 
 
 @needs_rclone
-def test_delete_limit_stops_before_changing_anything(tmp_path):
+def test_replaced_file_keeps_old_version(tmp_path, separate_disk):
+    src, dest = tmp_path / "src", tmp_path / "Clip Sync"
+    write(src, "clock/a.markers.txt", b"new notes")
+    write(dest, "clock/a.markers.txt", b"old")
+    assert cli(["backup", "--source", str(src), "--dest", str(dest), "--no-photos"]) == 0
+    assert (dest / "clock/a.markers.txt").read_bytes() == b"new notes"
+    [old] = list((tmp_path / "Clip Sync (deleted)").rglob("a.markers.txt"))
+    assert old.read_bytes() == b"old"
+
+
+def test_unplugged_drive_copies_nothing(tmp_path):
+    src = tmp_path / "src"
+    write(src, "clock/a.mp4")
+    dest = tmp_path / "media" / "Elements" / "Clip Sync"
+    with pytest.raises(SystemExit) as stop:
+        cli(["backup", "--source", str(src), "--dest", str(dest)])
+    assert "isn't plugged in" in str(stop.value)
+    assert not (tmp_path / "media").exists()
+
+
+def test_destination_kinds():
+    assert b.is_local("/media/u/Elements/Clip Sync")
+    assert b.is_local("~/backup")
+    assert not b.is_local("gdrive:Clip Sync")
+
+
+@needs_rclone
+def test_delete_limit_stops_before_changing_anything(tmp_path, separate_disk):
     src, dest = tmp_path / "src", tmp_path / "drive"
     write(src, "clock/a.mp4")
     for i in range(3):
