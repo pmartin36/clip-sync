@@ -68,7 +68,11 @@ def remote_files(dest: str) -> dict[str, int]:
             return {}
         if "didn't find section in config file" in result.stderr:
             remote = dest.split(":", 1)[0]
-            sys.exit(f"Google Drive isn't connected yet. Run:\n  rclone config create {remote} drive scope=drive.file")
+            sys.exit(f"Google Drive isn't connected yet. See \"Connect Google Drive\" in clipsync --help.")
+        if "invalid_grant" in result.stderr or "empty token found" in result.stderr:
+            remote = dest.split(":", 1)[0]
+            sys.exit(f"rclone isn't signed in to Google Drive (Google signs it out every 7 days while the "
+                     f"Google app is in Testing). Sign in again with:\n  rclone config reconnect {remote}:")
         sys.exit(f"Couldn't list {dest}:\n{result.stderr.strip()}")
     return {entry["Path"]: entry["Size"] for entry in json.loads(result.stdout or "[]")
             if not is_excluded(entry["Path"])}
@@ -166,8 +170,17 @@ time: delete it there and press Enter to mark the batch done (s skips the
 batch, q stops). Batches marked done aren't opened again. Videos over 10 GB
 are only listed, because Google Photos doesn't back them up.
 
-Connect Google Drive once with:
-  rclone config create gdrive drive scope=drive.file"""
+Connect Google Drive (once):
+  1. In the Google Cloud console, create a project and enable the Google
+     Drive API.
+  2. In Google Auth Platform, set it up with audience External, add your own
+     Google address under Audience > Test users, and under Clients create a
+     Desktop app client.
+  3. Run, with that client's ID and secret:
+       rclone config create gdrive drive scope=drive.file client_id=ID client_secret=SECRET
+While the app is in Testing, Google signs rclone out after 7 days; clipsync
+backup then says so, and this signs in again:
+  rclone config reconnect gdrive:"""
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:

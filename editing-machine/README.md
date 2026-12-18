@@ -19,13 +19,19 @@ This puts `clipsync` in `~/.local/bin`. Because the install is editable, pulling
 
 The first `clipsync mark` downloads the Whisper model (about 3 GB). It uses an NVIDIA GPU when there is one; the CUDA libraries come with the install.
 
-For `clipsync backup`, install rclone (the binary from rclone.org in `~/.local/bin` works) and connect it to Google Drive once:
+For `clipsync backup`, install rclone (the binary from rclone.org in `~/.local/bin` works) and connect it to Google Drive once. rclone's built-in Google sign-in is shared by all rclone users and often hits Google's rate limit, so use your own:
 
-```
-rclone config create gdrive drive scope=drive.file
-```
+1. In the Google Cloud console, create a project and enable the Google Drive API.
+2. In Google Auth Platform, set it up with audience External, add your own Google address under Audience > Test users, and under Clients create a Desktop app client.
+3. Run, with that client's ID and secret:
 
-This opens the browser to sign in. The `drive.file` scope lets rclone see only the files it uploaded, not the rest of your Drive.
+   ```
+   rclone config create gdrive drive scope=drive.file client_id=ID client_secret=SECRET
+   ```
+
+   This opens the browser to sign in. The `drive.file` scope lets rclone see only the files it uploaded, not the rest of your Drive.
+
+While the Google app is in Testing, Google signs rclone out after 7 days. `clipsync backup` says so when it happens, and `rclone config reconnect gdrive:` signs in again.
 
 ## Tests
 
