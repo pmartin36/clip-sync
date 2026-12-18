@@ -58,6 +58,7 @@ class MainControllerTest {
     private val dao get() = stores.taggedItemDao
     private val listed = CopyOnWriteArrayList<String>()
     private var gate: CompletableDeferred<Unit>? = null
+    private val goneIds = mutableSetOf<Long>()
 
     @After fun tearDown() { closeables.forEach { runCatching { it.close() } } }
 
@@ -73,6 +74,7 @@ class MainControllerTest {
             commands, graph.status, settings, dao, LibraryModel(graph.formatters, graph.statusCopy), clock,
             { p -> listed.add(p); gate?.await(); graph.remoteOps.listFiles(p) },
             { p, n -> graph.remoteOps.deleteFile(p, n) },
+            { clips -> clips.filter { it.id in goneIds }.map { it.id } },
         )
     }
 
@@ -500,6 +502,17 @@ class MainControllerTest {
         assertEquals(1L, row.itemId)
         assertEquals(listOf(RowAction.DELETE_REMOTE), row.actions)
         assertEquals(1, graph.status.status.first { it.projectClipCount == 1 }.projectClipCount)
+    }
+
+    @Test fun refreshMarksUploadedClipsDeletedOutsideTheApp() = runTest {
+        doneOnServer(server(), "a.mp4" to 100, "b.mp4" to 200)
+        goneIds += 2L
+        controller.refresh()
+        assertFalse(dao.byId(1)!!.phoneDeleted)
+        assertTrue(dao.byId(2)!!.phoneDeleted)
+        val row = controller.state.first { st -> st.library.groups.flatMap { it.items }.any { it.phoneDeleted } }
+            .library.groups.flatMap { it.items }.single { it.phoneDeleted }
+        assertEquals("b.mp4", row.name)
     }
 
     @Test fun deletingTheLastCopyRemovesFileAndClip() = runTest {

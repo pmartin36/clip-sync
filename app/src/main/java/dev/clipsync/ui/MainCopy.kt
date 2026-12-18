@@ -1,5 +1,7 @@
 package dev.clipsync.ui
 
+import dev.clipsync.ui.format.Formatters
+
 object MainCopy {
     const val TITLE = "Clip Sync"
     const val SETTINGS = "Settings"
@@ -25,6 +27,9 @@ object MainCopy {
     fun deleteQuestion(name: String): String = "Delete $name from the editing machine?"
     fun deleteLastCopyQuestion(name: String): String =
         "Delete $name from the editing machine? It's no longer on this phone, so this deletes the last copy."
+    fun onPhone(bytes: Long, formatters: Formatters): String =
+        if (bytes == 0L) "none on phone" else "${formatters.size(bytes)} on phone"
+
     fun notOnMachine(name: String): String = "$name isn't on the editing machine at full size, so it wasn't deleted."
     fun freeQuestion(count: Int, clips: String, size: String): String =
         "Delete $clips ($size) from this phone? ${if (count == 1) "It stays" else "They stay"} on the editing machine."

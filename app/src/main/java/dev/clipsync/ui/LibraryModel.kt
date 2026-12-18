@@ -33,8 +33,15 @@ data class LibraryRow(
     val millis: Long,
 )
 
-/** [freeableCount] clips ([freeableBytes]) can be deleted from the phone per the last listing. */
-data class LibraryHeader(val text: String, val fileCount: Int, val totalBytes: Long, val freeableCount: Int, val freeableBytes: Long)
+/** [freeableCount] clips ([freeableBytes]) can be deleted from the phone per the last listing; [phoneBytes] is what the project's clips still take up on the phone. */
+data class LibraryHeader(
+    val text: String,
+    val fileCount: Int,
+    val totalBytes: Long,
+    val freeableCount: Int,
+    val freeableBytes: Long,
+    val phoneBytes: Long,
+)
 
 data class Library(val header: LibraryHeader?, val groups: List<DayGroup<LibraryRow>>, val note: StatusText?)
 
@@ -61,6 +68,7 @@ class LibraryModel(val formatters: Formatters, val statusCopy: StatusCopy) {
         val freeableIds = freeable.map { it.id }.toSet()
         val matched = mutableSetOf<String>()
         var total = 0L
+        var onPhone = 0L
 
         val localRows = locals.map { item ->
             val current = view.snapshot.currentUpload?.takeIf { it.itemId == item.id }
@@ -69,6 +77,7 @@ class LibraryModel(val formatters: Formatters, val statusCopy: StatusCopy) {
             val match = remoteByName[item.displayName]?.takeIf { it.size == item.sizeBytes || it.size == localSize }
             if (match != null) matched += match.name
             total += localSize
+            if (!item.phoneDeleted) onPhone += localSize
             val uploading = item.state == ItemState.UPLOADING
             val failed = item.state == ItemState.FAILED
             val gone = item.phoneDeleted
@@ -116,8 +125,8 @@ class LibraryModel(val formatters: Formatters, val statusCopy: StatusCopy) {
         val rows = localRows + remoteRows
         val path = RemotePaths.display(settings.projectsFolder, project)
         val header = LibraryHeader(
-            "$path · ${formatters.fileCount(rows.size)} · ${formatters.size(total)}", rows.size, total,
-            freeable.size, freeable.sumOf { it.sizeBytes },
+            "$path · ${formatters.fileCount(rows.size)} · ${formatters.size(total)} (${MainCopy.onPhone(onPhone, formatters)})",
+            rows.size, total, freeable.size, freeable.sumOf { it.sizeBytes }, onPhone,
         )
         return Library(header, grouping.group(rows) { it.millis }, note)
     }

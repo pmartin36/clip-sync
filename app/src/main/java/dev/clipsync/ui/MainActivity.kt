@@ -1,5 +1,6 @@
 package dev.clipsync.ui
 
+import dev.clipsync.data.db.TaggedItem
 import dev.clipsync.status.WidgetAction
 import dev.clipsync.camera.CameraLaunch
 import android.content.Intent
@@ -61,7 +62,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         SystemBars.install(this)
         super.onCreate(savedInstanceState)
-        controller = MainController.from(AppGraphs.get(this), CommandsGraph.commands(this))
+        controller = MainController.from(AppGraphs.get(this), CommandsGraph.commands(this), ::goneFromPhone)
         firstRun = FirstRunGraph.firstRun(this)
         requesting = savedInstanceState?.getBoolean(KEY_REQUESTING) ?: false
         phoneDeleting = savedInstanceState?.getLongArray(KEY_PHONE_DELETING) ?: LongArray(0)
@@ -75,7 +76,8 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(request) {
                     if (request != null) {
                         controller.phoneDeleteLaunched()
-                        deleteFromPhone(request)
+                        // Clearing the request recomposes and cancels this effect, so the delete runs outside it.
+                        lifecycleScope.launch { deleteFromPhone(request) }
                     }
                 }
                 state?.let {
@@ -158,6 +160,11 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Clips already missing from MediaStore count as deleted; Android is asked to delete the rest. */
+    private suspend fun goneFromPhone(items: List<TaggedItem>): List<Long> = withContext(Dispatchers.IO) {
+        val grants = Grants.read(this@MainActivity)
+        PhoneMedia.gone(contentResolver, items) { mime -> if (mime.startsWith("image/")) grants.images else grants.video }
+    }
+
     private suspend fun deleteFromPhone(request: PhoneDeleteRequest) {
         val present = withContext(Dispatchers.IO) {
             request.itemIds.zip(request.contentUris).partition { (_, uri) -> PhoneMedia.exists(contentResolver, uri) }

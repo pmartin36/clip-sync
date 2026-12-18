@@ -62,6 +62,8 @@ class MainController(
     private val clock: Clock,
     private val listFiles: suspend (String) -> RemoteResult<List<RemoteFile>>,
     private val deleteFile: suspend (String, String) -> RemoteResult<Unit>,
+    /** Ids of the given uploaded clips that are no longer on the phone, however they were deleted. */
+    private val goneFromPhone: suspend (List<TaggedItem>) -> List<Long>,
 ) {
     private data class Listing(val project: String, val result: RemoteResult<List<RemoteFile>>, val lastOkMillis: Long?)
     private data class UiPart(
@@ -106,6 +108,16 @@ class MainController(
 
     suspend fun refresh() {
         fetchListing()
+        markGoneFromPhone()
+    }
+
+    /** Uploaded clips deleted from the phone outside this app, or by a delete whose result never came back. */
+    private suspend fun markGoneFromPhone() {
+        val project = status.view.first().snapshot.project ?: return
+        val onPhone = items.byProject(project).first().filter { it.state == ItemState.DONE && !it.phoneDeleted }
+        if (onPhone.isEmpty()) return
+        val gone = goneFromPhone(onPhone)
+        if (gone.isNotEmpty()) withContext(NonCancellable) { commands.markPhoneDeleted(gone) }
     }
 
     private suspend fun fetchListing(): Listing? = refreshLock.withLock {
@@ -254,10 +266,14 @@ class MainController(
     }
 
     companion object {
-        fun from(graph: AppGraph, commands: Commands): MainController = MainController(
+        fun from(
+            graph: AppGraph,
+            commands: Commands,
+            goneFromPhone: suspend (List<TaggedItem>) -> List<Long>,
+        ): MainController = MainController(
             commands, graph.status, graph.settings, graph.taggedItemDao,
             LibraryModel(graph.formatters, graph.statusCopy), graph.clock,
-            graph.remoteOps::listFiles, graph.remoteOps::deleteFile,
+            graph.remoteOps::listFiles, graph.remoteOps::deleteFile, goneFromPhone,
         )
 
         internal fun becameDone(before: List<TaggedItem>, after: List<TaggedItem>): Boolean {

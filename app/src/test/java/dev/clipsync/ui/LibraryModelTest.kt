@@ -83,7 +83,7 @@ class LibraryModelTest {
     @Test fun staleSizeMergesOnUploadedBytes() {
         val lib = build(listOf(item(1, "a.mp4", 0, ItemState.DONE, uploaded = 500)), ok(RemoteFile("a.mp4", 500, now)))
         assertEquals(1, lib.rows().size)
-        assertEquals("~/Videos/YouTube/ep3 · 1 file · ${f.size(500)}", lib.header?.text)
+        assertEquals("~/Videos/YouTube/ep3 · 1 file · ${f.size(500)} (${f.size(500)} on phone)", lib.header?.text)
     }
 
     @Test fun partFilesAreIgnored() {
@@ -107,18 +107,33 @@ class LibraryModelTest {
             listOf(item(1, "a.mp4", 100), item(2, "b.mp4", 200)),
             ok(RemoteFile("c.mp4", 300, now - 9000)),
         )
-        assertEquals("~/Videos/YouTube/ep3 · 3 files · ${f.size(600)}", lib.header?.text)
+        assertEquals("~/Videos/YouTube/ep3 · 3 files · ${f.size(600)} (${f.size(300)} on phone)", lib.header?.text)
         assertEquals(3, lib.header?.fileCount)
         assertEquals(600L, lib.header?.totalBytes)
     }
 
+    @Test fun headerCountsOnlyClipsStillOnThePhone() {
+        val lib = build(
+            listOf(item(1, "a.mp4", 100, ItemState.DONE), item(2, "b.mp4", 200, ItemState.DONE).copy(phoneDeleted = true)),
+            ok(RemoteFile("a.mp4", 100, now), RemoteFile("b.mp4", 200, now)),
+        )
+        assertEquals("~/Videos/YouTube/ep3 · 2 files · ${f.size(300)} (${f.size(100)} on phone)", lib.header?.text)
+        assertEquals(100L, lib.header?.phoneBytes)
+    }
+
+    @Test fun headerSaysNoneOnPhoneWhenEverythingIsDeleted() {
+        val gone = item(1, "a.mp4", 100, ItemState.DONE).copy(phoneDeleted = true)
+        val lib = build(listOf(gone), ok(RemoteFile("a.mp4", 100, now)))
+        assertEquals("~/Videos/YouTube/ep3 · 1 file · ${f.size(100)} (none on phone)", lib.header?.text)
+    }
+
     @Test fun headerSingularFile() {
-        assertEquals("~/Videos/YouTube/ep3 · 1 file · ${f.size(100)}", build(listOf(item(1, "a.mp4"))).header?.text)
+        assertEquals("~/Videos/YouTube/ep3 · 1 file · ${f.size(100)} (${f.size(100)} on phone)", build(listOf(item(1, "a.mp4"))).header?.text)
     }
 
     @Test fun headerUsesProjectsFolder() {
         val lib = build(listOf(item(1, "a.mp4")), settings = Settings(projectsFolder = "/srv/proj"))
-        assertEquals("/srv/proj/ep3 · 1 file · ${f.size(100)}", lib.header?.text)
+        assertEquals("/srv/proj/ep3 · 1 file · ${f.size(100)} (${f.size(100)} on phone)", lib.header?.text)
     }
 
     @Test fun noProjectGivesEmptyLibrary() {
@@ -220,7 +235,7 @@ class LibraryModelTest {
         val lib = build(listOf(item(1, "a.mp4", size = 5_000_000, state = ItemState.QUEUED, uploaded = 1_000)))
         assertTrue(lib.rows()[0].meta.startsWith(f.size(5_000_000)))
         assertEquals(5_000_000L, lib.header!!.totalBytes)
-        assertTrue(lib.header!!.text.endsWith(f.size(5_000_000)))
+        assertTrue(lib.header!!.text.endsWith("${f.size(5_000_000)} (${f.size(5_000_000)} on phone)"))
     }
 
     @Test fun deletePhoneOnlyWhenRemoteSizeMatchesExactly() {
