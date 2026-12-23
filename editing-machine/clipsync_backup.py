@@ -221,7 +221,12 @@ def check_drive(source: Path, dest: str) -> None:
 def sync(source: Path, dest: str, allowed_deletes: int) -> None:
     args = ["sync", str(source), dest, *RCLONE_FILTERS, "--max-delete", str(allowed_deletes)]
     if is_local(dest):
-        args += ["--backup-dir", str(deleted_folder(dest, datetime.now()))]
+        # One file at a time, written front to back: parallel writes make a
+        # hard drive seek and drop to a few MB/s. NTFS and FAT drives round
+        # file times, and without --modify-window every backed-up file would
+        # be read back and checksummed on every run.
+        args += ["--backup-dir", str(deleted_folder(dest, datetime.now())),
+                 "--transfers", "1", "--multi-thread-streams", "0", "--modify-window", "2s"]
     if sys.stdout.isatty():
         args.append("--progress")
     run_rclone(args)
