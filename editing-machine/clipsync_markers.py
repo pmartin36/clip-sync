@@ -76,9 +76,19 @@ def trigger_length(words: list[Word], i: int) -> int:
     return 0
 
 
+def trigger_start(trigger: list[Word]) -> float:
+    """Whisper sometimes stamps the first word of a trigger long before it
+    was said. When the trigger's words are a pause apart, use the last one."""
+    for a, b in zip(trigger, trigger[1:]):
+        if b.start - a.end > PAUSE_SECONDS:
+            return trigger[-1].start
+    return trigger[0].start
+
+
 def find_markers(words: list[Word]) -> list[Marker]:
-    """Every trigger becomes a marker at the trigger's start time. The note is
-    the words after it, minus a leading "mark", up to a pause, the end of the
+    """Every trigger becomes a marker at the trigger's start time. Triggers
+    said back to back ("clip sync, clip mark") count as one. The note is the
+    words after them, minus a leading "mark", up to a pause, the end of the
     sentence or the next trigger."""
     markers = []
     i = 0
@@ -87,11 +97,15 @@ def find_markers(words: list[Word]) -> list[Marker]:
         if not n:
             i += 1
             continue
-        start = words[i].start
+        start = trigger_start(words[i:i + n])
         j = i + n
-        if j < len(words) and normalize(words[j].text) in MARK_WORDS \
-                and words[j].start - words[j - 1].end <= PAUSE_SECONDS:
-            j += 1
+        while j < len(words) and words[j].start - words[j - 1].end <= PAUSE_SECONDS:
+            if normalize(words[j].text) in MARK_WORDS:
+                j += 1
+            elif m := trigger_length(words, j):
+                j += m
+            else:
+                break
         note: list[Word] = []
         prev_end = words[j - 1].end
         ends_sentence = False

@@ -54,6 +54,16 @@ def test_back_to_back_triggers():
     assert find_markers(ws) == [Marker(1, "one"), Marker(2, "two")]
 
 
+def test_stacked_triggers_are_one_marker():
+    ws = words("Clip@3623.8 sync,@3624.1 clip@3624.6 mark,@3625.3 finished@3625.7 jigsawing.@3626.1")
+    assert find_markers(ws) == [Marker(3623, "finished jigsawing")]
+
+
+def test_trigger_word_stamped_early_uses_the_last_word():
+    ws = [Word(" clip", 3599.6, 3600.5), *words("sync@3624.3 tape@3624.6 reveal.@3624.9")]
+    assert find_markers(ws) == [Marker(3624, "tape reveal")]
+
+
 def test_plain_speech_has_no_markers():
     assert find_markers(words("we@1 clipped@1.3 the@1.6 wire@1.9 in@2.2 sync@2.5")) == []
 
